@@ -1,187 +1,613 @@
-from flask import Flask, render_template,request
-from flask import jsonify
+from flask import Flask, request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from flask_cors import CORS
-
+from flask_jwt_extended import (
+    create_access_token, JWTManager, jwt_required, get_jwt_identity,
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime, date
+from functools import wraps
+import os
+import json
+from flask_caching import Cache
+from sqlalchemy import text
+from datetime import datetime, date, timedelta   # add timedelta
+from flask_mail import Mail, Message
+from celery import Celery
+from celery.schedules import crontab
 app = Flask(__name__)
 
 CORS(app)
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///site.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///todos.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+
 db = SQLAlchemy(app)
 
+app.config["JWT_SECRET_KEY"] = "your-secret-key"  
+jwt = JWTManager(app)
+
+app.config["CACHE_TYPE"] = "RedisCache"
+app.config["CACHE_REDIS_HOST"] = "localhost"
+app.config["CACHE_REDIS_PORT"] = 6379
+app.config["CACHE_REDIS_DB"] = 0
+app.config["CACHE_DEFAULT_TIMEOUT"] = 60   
+
+cache = Cache(app)
+
+def clear_cache():
+    cache.clear()
+from datetime import timedelta
+
+
+
+mail = Mail(app)
+
 class User(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    username = db.Column(db.String(20))
-    email = db.Column(db.String(120))
-    password = db.Column(db.String(20))
-    role = db.Column(db.String(20))
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    username = db.Column(db.String(20), unique=True, nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
+    role = db.Column(db.String(20), nullable=False)
     verified = db.Column(db.Boolean, default=False)
-    
-class treking_table(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    name = db.Column(db.String(20), nullable = False)
-    location = db.Column(db.String(100), nullable = False)
-    slots = db.Column(db.Integer, nullable = False)
-    status = db.Column(db.String(20), nullable = False)
-    duration = db.Column(db.String(20), nullable = False)
-    coordinator_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
-    bookings = db.relationship('booking', backref='trek', cascade = "all, delete-orphan", lazy=True)
-    coordinator = db.relationship('User', backref='coordinated_treks')
-    
-    
+    active = db.Column(db.Boolean, default=True)
+    phone = db.Column(db.String(20))
+    dob = db.Column(db.String(20))
+    gender = db.Column(db.String(20))
+    qualification = db.Column(db.String(100))
+    address = db.Column(db.Text)
+
+
+class Staff(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    name = db.Column(db.String(100))
+    email = db.Column(db.String(120))
+    phone = db.Column(db.String(20))
+    gender = db.Column(db.String(20))
+    experience = db.Column(db.Integer)
+    qualification = db.Column(db.String(100))
+    salary = db.Column(db.Float)
+    role = db.Column(db.String(50))
+    joining_date = db.Column(db.String(20))
+    address = db.Column(db.Text)
+    active = db.Column(db.Boolean, default=True)
+    user = db.relationship("User", backref="staff_profile", uselist=False)
+
+
+class treaking_table(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100))
+    location = db.Column(db.String(100))
+    slots = db.Column(db.Integer, default=0)
+    status = db.Column(db.String(20), default="Upcoming")
+    duration = db.Column(db.String(50))
+    difficulty = db.Column(db.String(20))
+    start_date = db.Column(db.String(20))
+    end_date = db.Column(db.String(20))
+    pending_status = db.Column(db.String(20))
+    coordinator_id = db.Column(db.Integer, db.ForeignKey("user.id"))
+    bookings = db.relationship("booking", backref="trek", cascade="all, delete-orphan")
+    coordinator = db.relationship("User", foreign_keys=[coordinator_id], backref="assigned_treks")
 
 
 class booking(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
-    treking_table_id = db.Column(db.Integer, db.ForeignKey('treking_table.id'), nullable = False)
-    user = db.relationship('User', backref='bookings')
-
-class Profile(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
-    bio = db.Column(db.String(200))
-    age = db.Column(db.Integer)
-    phone_number = db.Column(db.String(15))
-    city = db.Column(db.String(50))
-    alternate_contact = db.Column(db.String(120))
-    alternate_email = db.Column(db.String(120))
-    experience = db.Column(db.String(200))
-    resume = db.Column(db.String(200))
-    
-class Feedback(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
-    comment = db.Column(db.String(500))
-    rating = db.Column(db.Integer)
-    
-class Payment(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    booking_id = db.Column(db.Integer, db.ForeignKey('booking.id'), nullable = False)
-    amount = db.Column(db.Float)
-    payment_status = db.Column(db.DateTime)
-    
-
-class Medication(db.Model):
-    id = db.Column(db.Integer, primary_key = True)
-    name = db.Column(db.String(100), nullable = False)
-    description = db.Column(db.String(500))
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable = False)
-    
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
+    treaking_table_id = db.Column(db.Integer, db.ForeignKey("treaking_table.id"), nullable=False)
+    booking_date = db.Column(db.String(50))
+    status = db.Column(db.String(20), default="Booked")
+    payment_status = db.Column(db.String(20), default="Pending")
+    user = db.relationship("User", backref="bookings")
 
 
-# @app.route('/')
-# def home():
-#     return render_template('index.html')
 
-@app.route('/login', methods=['POST'])
+
+
+# =========================================================
+# HELPERS
+# =========================================================
+
+def get_current_user():
+    user_id = get_jwt_identity()
+    return User.query.get(int(user_id)) if user_id else None
+
+
+def verify_role(user, role):
+    if not user or user.role != role:
+        return jsonify({"message": "Access denied"}), 403
+    if not user.active:
+        return jsonify({"message": "Account deactivated"}), 403
+    return None
+
+
+def admin_required(fn):
+    @wraps(fn)
+    @jwt_required()
+    def wrapper(*args, **kwargs):
+        err = verify_role(get_current_user(), "admin")
+        if err:
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def staff_required(fn):
+    @wraps(fn)
+    @jwt_required()
+    def wrapper(*args, **kwargs):
+        err = verify_role(get_current_user(), "staff")
+        if err:
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def user_required(fn):
+    @wraps(fn)
+    @jwt_required()
+    def wrapper(*args, **kwargs):
+        err = verify_role(get_current_user(), "user")
+        if err:
+            return err
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def count_active_bookings(trek_id):
+    return booking.query.filter_by(treaking_table_id=trek_id, status="Booked").count()
+
+
+def parse_date(date_str):
+    try:
+        return datetime.strptime(date_str, "%Y-%m-%d").date() if date_str else None
+    except (TypeError, ValueError):
+        return None
+
+
+def validate_trek(name, location, start_date, end_date, slots, trek_id=None, check_start_today=True):
+    if not name or not location or not start_date or not end_date:
+        return "Name, location, start date and end date are required"
+    start, end = parse_date(start_date), parse_date(end_date)
+    if not start or not end:
+        return "Invalid date format (YYYY-MM-DD)"
+    if check_start_today and start <= date.today():
+        return "Trek start date must be after today"
+    if end < start:
+        return "End date must be on or after start date"
+    try:
+        slots = int(slots)
+    except (TypeError, ValueError):
+        return "Slots must be a valid number"
+    if slots <= 0:
+        return "Trek must have at least 1 slot"
+    if trek_id and slots < count_active_bookings(trek_id):
+        return f"Cannot reduce slots below current bookings ({count_active_bookings(trek_id)})"
+    dup = treaking_table.query.filter(
+        db.func.lower(treaking_table.name) == name.lower().strip(),
+        db.func.lower(treaking_table.location) == location.lower().strip(),
+        treaking_table.start_date == start_date
+    )
+    if trek_id:
+        dup = dup.filter(treaking_table.id != trek_id)
+    if dup.first():
+        return "A trek with the same name, location and start date already exists"
+    return None
+
+
+def validate_slots_only(slots, trek_id):
+    try:
+        slots = int(slots)
+    except (TypeError, ValueError):
+        return None, "Slots must be a valid number"
+    if slots <= 0:
+        return None, "Trek must have at least 1 slot"
+    booked = count_active_bookings(trek_id)
+    if slots < booked:
+        return None, f"Cannot reduce slots below current bookings ({booked})"
+    return slots, None
+
+
+def staff_conflict(coordinator_id, start_date, end_date, exclude_id=None):
+    if not coordinator_id or not start_date or not end_date:
+        return None
+    start, end = parse_date(start_date), parse_date(end_date)
+    if not start or not end:
+        return None
+    q = treaking_table.query.filter_by(coordinator_id=coordinator_id)
+    if exclude_id:
+        q = q.filter(treaking_table.id != exclude_id)
+    for other in q.all():
+        o_start, o_end = parse_date(other.start_date), parse_date(other.end_date)
+        if o_start and o_end and start <= o_end and o_start <= end:
+            return other
+    return None
+
+
+def trek_to_dict(trek, user_id=None):
+    booked = count_active_bookings(trek.id)
+    data = {
+        "id": trek.id, "name": trek.name, "location": trek.location,
+        "slots": trek.slots, "available_slots": max(trek.slots - booked, 0),
+        "status": trek.status, "duration": trek.duration, "difficulty": trek.difficulty,
+        "start_date": trek.start_date, "end_date": trek.end_date,
+        "pending_status": trek.pending_status,
+        "coordinator_id": trek.coordinator_id,
+        "coordinator_name": trek.coordinator.name if trek.coordinator else None,
+    }
+    if user_id:
+        data["already_booked"] = booking.query.filter_by(
+            user_id=user_id, treaking_table_id=trek.id, status="Booked"
+        ).first() is not None
+    return data
+
+
+def booking_to_dict(b):
+    return {
+        "id": b.id, "user": b.user.name if b.user else "", "user_id": b.user_id,
+        "trek": b.trek.name if b.trek else "", "trek_id": b.treaking_table_id,
+        "date": b.booking_date, "status": b.status, "payment_status": b.payment_status,
+    }
+
+
+def apply_search(query, model, search, text_fields):
+    if not search:
+        return query
+    if search.isdigit():
+        return query.filter(model.id == int(search))
+    filters = [getattr(model, f).ilike(f"%{search}%") for f in text_fields]
+    return query.filter(or_(*filters))
+
+
+def filter_treks_by_search(query, search):
+    if not search:
+        return query
+    if search.isdigit():
+        return query.filter(treaking_table.id == int(search))
+    return query.filter(or_(
+        treaking_table.name.ilike(f"%{search}%"),
+        treaking_table.location.ilike(f"%{search}%"),
+        treaking_table.difficulty.ilike(f"%{search}%"),
+    ))
+
+
+def get_popular_treks(limit=5):
+    popular = []
+    for t in treaking_table.query.all():
+        popular.append({"name": t.name, "bookings": count_active_bookings(t.id)})
+    for i in range(len(popular)):
+        for j in range(i + 1, len(popular)):
+            if popular[j]["bookings"] > popular[i]["bookings"]:
+                popular[i], popular[j] = popular[j], popular[i]
+    return popular[:limit]
+
+
+# =========================================================
+# AUTH
+# =========================================================
+
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({"message": "Trailscape Trekking Management System API"}), 200
+
+
+@app.route("/login", methods=["POST"])
 def login():
-    if request.method == "POST":
-        
-        data = request.get_json()
+    data = request.get_json() or {}
+    username, password = data.get("username"), data.get("password")
+    if not username or not password:
+        return jsonify({"message": "Username and password are required"}), 400
+    user = User.query.filter_by(username=username).first() or User.query.filter_by(email=username).first()
+    if not user or not check_password_hash(user.password, password):
+        return jsonify({"message": "Invalid username or password"}), 401
+    if not user.active:
+        return jsonify({"message": "Your account has been deactivated"}), 403
+    token = create_access_token(identity=str(user.id), additional_claims={"role": user.role})
+    return jsonify({
+        "message": "Login successful",
+        "user": {"id": user.id, "name": user.name, "email": user.email, "username": user.username, "role": user.role},
+        "token": token, "role": user.role,
+    }), 200
 
-        username = data.get('username').strip()
-        password = data.get('password').strip() 
-        print(username, password)
-        
-        user = User.query.filter_by(username=username).first()
-        print(user)
-        print('should be user')
-        if user and user.password == password:
-            return jsonify({
-            "user": {
-                "id": user.id,
-                "username": user.username,
-                "email": user.email,
-                "role": user.role
-            }
-        }), 200
-        else:
-            return jsonify({"error": "Invalid credentials"}), 401
-    
 
-# @app.route('/register', methods = ['GET', 'POST'])
-# def register():
-#     if request.method == 'POST':
-#         username = request.form['username']
-#         password = request.form['password']
-#         role = request.form['role']
-#         print(username, password, role)
-#     return render_template('register.html')
-    
-@app.route('/register', methods = [ 'POST'])
+@app.route("/register", methods=["POST"])
 def register():
-    if request.method == 'POST':
-        
-        data = request.get_json()
-        username = data.get('username')
-        password = data.get('password')
-        email = data.get('email')
-        role = 'user'
-        
-        if not all ([username, password, role]):
-            return jsonify({'error': 'Missing required fields'}), 400
-        if User.query.filter_by(username=username).first():
-            return jsonify({'error': 'Username already exists'}), 400
-        if User.query.filter_by(email=email).first():
-            return jsonify({'error': 'Email already exists'}), 400
-        new_user = User(username=username, password=password, email=email, role=role)
-        db.session.add(new_user)
-        db.session.commit()
-    return jsonify({'message': 'User registered successfully'}), 201
+    data = request.get_json() or {}
+    name = data.get("name") or data.get("fullname")
+    username, email, password = data.get("username"), data.get("email"), data.get("password")
+    if not all([name, username, email, password]):
+        return jsonify({"message": "All fields are required"}), 400
+    if User.query.filter((User.email == email) | (User.username == username)).first():
+        return jsonify({"message": "User already exists"}), 400
+    user = User(
+        name=name, username=username, email=email,
+        password=generate_password_hash(password), role="user",
+        phone=data.get("phone"), dob=data.get("dob"), gender=data.get("gender"),
+        qualification=data.get("qualification"), address=data.get("address"),
+        verified=True, active=True,
+    )
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({"message": "Registration successful"}), 201
 
-@app.route('/add_staff', methods = [ 'POST'])
+
+@app.route("/profile", methods=["GET", "PUT"])
+@jwt_required()
+def profile():
+    user = get_current_user()
+    if not user:
+        return jsonify({"message": "User not found"}), 404
+    if request.method == "GET":
+        return jsonify({
+            "id": user.id, "name": user.name, "username": user.username, "email": user.email,
+            "phone": user.phone, "dob": user.dob, "gender": user.gender,
+            "qualification": user.qualification, "address": user.address, "role": user.role,
+        }), 200
+    data = request.get_json() or {}
+    for field in ("name", "phone", "dob", "gender", "qualification", "address"):
+        if data.get(field):
+            setattr(user, field, data.get(field))
+    if data.get("password"):
+        user.password = generate_password_hash(data.get("password"))
+    db.session.commit()
+    return jsonify({"message": "Profile updated successfully"}), 200
+
+
+# =========================================================
+# ADMIN DASHBOARD
+# =========================================================
+
+@app.route("/dashboard", methods=["GET"])
+@admin_required
+def dashboard():
+    recent = booking.query.order_by(booking.id.desc()).limit(5).all()
+    return jsonify({
+        "stats": {
+            "totalTreks": treaking_table.query.count(),
+            "totalStaff": Staff.query.count(),
+            "totalUsers": User.query.filter_by(role="user").count(),
+            "totalBookings": booking.query.count(),
+        },
+        "bookings": [booking_to_dict(b) for b in recent],
+        "popularTreks": get_popular_treks(),
+    }), 200
+
+
+# =========================================================
+# STAFF MANAGEMENT (admin only)
+# =========================================================
+
+@app.route("/staff", methods=["GET"])
+@admin_required
+def get_staff():
+    query = apply_search(Staff.query, Staff, request.args.get("search", ""), ["name", "email"])
+    return jsonify([{
+        "id": s.id, "user_id": s.user_id, "name": s.name, "email": s.email,
+        "phone": s.phone, "role": s.role, "active": s.active,
+    } for s in query.all()]), 200
+
+
+@app.route("/add_staff", methods=["POST"])
+@admin_required
 def add_staff():
-    if request.method == 'POST':
-        data = request.get_json()
-        username = data.get('username')
-        email = data.get('email')
-        password = data.get('password')
-        role = 'staff'
-
-        if not all ([username, email, password, role]):
-            return jsonify({'error': 'Missing required fields'}), 400
-
-        if User.query.filter_by(username=username).first():
-            return jsonify({'error': 'Username already exists'}), 400
-
-        if User.query.filter_by(email=email).first():
-            return jsonify({'error': 'Email already exists'}), 400
-
-        new_user = User(username=username, email=email, password=password, role=role)
-        db.session.add(new_user)
-        db.session.commit()
-
-    return jsonify({'message': 'Staff added successfully'}), 201
-
-# @app.route('/profile')
-# def profile():
-#     return render_template('profile.html')
+    data = request.get_json() or {}
+    name, username, email, phone, password, role = (
+        data.get("name"), data.get("username"), data.get("email"),
+        data.get("phone"), data.get("password"), data.get("role"),
+    )
+    if not all([name, username, email, phone, password, role]):
+        return jsonify({"message": "Required fields are missing"}), 400
+    if User.query.filter((User.email == email) | (User.username == username)).first():
+        return jsonify({"message": "Staff already exists"}), 400
+    new_user = User(
+        name=name, username=username, email=email,
+        password=generate_password_hash(password), role="staff", verified=True, active=True,
+    )
+    db.session.add(new_user)
+    db.session.flush()
+    db.session.add(Staff(
+        user_id=new_user.id, name=name, email=email, phone=phone, role=role,
+        gender=data.get("gender"), experience=data.get("experience"),
+        qualification=data.get("qualification"), salary=data.get("salary"),
+        joining_date=data.get("joining_date"), address=data.get("address"), active=True,
+    ))
+    db.session.commit()
+    return jsonify({"message": "Staff added successfully"}), 201
 
 
-# @app.route('/treks')
-# def treks():
-#     return render_template('treks.html')
+@app.route("/staff/<int:staff_id>", methods=["DELETE"])
+@admin_required
+def delete_staff(staff_id):
+    member = Staff.query.get(staff_id)
+    if not member:
+        return jsonify({"message": "Staff not found"}), 404
+    user = User.query.get(member.user_id)
+    if user:
+        db.session.delete(user)
+    db.session.delete(member)
+    db.session.commit()
+    return jsonify({"message": "Staff deleted successfully"}), 200
 
 
-# @app.route('/booking')
-# def booking_page():
-#     return render_template('booking.html')
+@app.route("/staff/<int:staff_id>/deactivate", methods=["PUT"])
+@admin_required
+def deactivate_staff(staff_id):
+    member = Staff.query.get(staff_id)
+    if not member:
+        return jsonify({"message": "Staff not found"}), 404
+    member.active = False
+    user = User.query.get(member.user_id)
+    if user:
+        user.active = False
+    db.session.commit()
+    return jsonify({"message": "Staff deactivated successfully"}), 200
 
 
-# @app.route('/payment')
-# def payment():
-#     return render_template('payment.html')
+# =========================================================
+# USER MANAGEMENT (admin only)
+# =========================================================
+
+@app.route("/users", methods=["GET"])
+@admin_required
+def get_users():
+    query = User.query.filter_by(role="user")
+    query = apply_search(query, User, request.args.get("search", ""), ["name", "email"])
+    return jsonify([{
+        "id": u.id, "name": u.name, "email": u.email,
+        "username": u.username, "role": u.role, "active": u.active,
+    } for u in query.all()]), 200
 
 
-# @app.route('/feedback')
-# def feedback():
-#     return render_template('feedback.html')
+@app.route("/users/<int:user_id>/deactivate", methods=["PUT"])
+@admin_required
+def deactivate_user(user_id):
+    user = User.query.get(user_id)
+    if not user:
+        return jsonify({"message": "User not found"}), 404
+    user.active = False
+    db.session.commit()
+    return jsonify({"message": "User deactivated successfully"}), 200
 
 
-if __name__ == '__main__':
+# =========================================================
+# TREKS
+# =========================================================
+
+@app.route("/add_trek", methods=["POST"])
+@admin_required
+def add_trek():
+    data = request.get_json() or {}
+    name = data.get("name") or data.get("trek_name")
+    location, duration = data.get("location"), data.get("duration")
+    slots, difficulty = data.get("slots"), data.get("difficulty")
+    start_date, end_date = data.get("start_date"), data.get("end_date")
+    coordinator_id = data.get("coordinator_id")
+    error = validate_trek(name, location, start_date, end_date, slots)
+    if error:
+        return jsonify({"message": error}), 400
+    if not difficulty:
+        return jsonify({"message": "Difficulty is required"}), 400
+    conflict = staff_conflict(coordinator_id, start_date, end_date)
+    if conflict:
+        return jsonify({"message": f"Staff already assigned to overlapping trek '{conflict.name}'"}), 400
+    trek = treaking_table(
+        name=name, location=location, duration=duration, slots=int(slots),
+        difficulty=difficulty, start_date=start_date, end_date=end_date,
+        coordinator_id=coordinator_id or None, status=data.get("status", "Upcoming"),
+    )
+    db.session.add(trek)
+    db.session.commit()
+    return jsonify({"message": "Trek added successfully"}), 201
+
+
+@app.route("/treks", methods=["GET"])
+@jwt_required(optional=True)
+def get_treks():
+    user = get_current_user()
+    query = treaking_table.query
+    if request.args.get("difficulty"):
+        query = query.filter_by(difficulty=request.args.get("difficulty"))
+    if request.args.get("location"):
+        query = query.filter(treaking_table.location.ilike(f"%{request.args.get('location')}%"))
+    if request.args.get("duration"):
+        query = query.filter(treaking_table.duration.ilike(f"%{request.args.get('duration')}%"))
+    if request.args.get("status"):
+        query = query.filter_by(status=request.args.get("status"))
+    search = request.args.get("search")
+    query = filter_treks_by_search(query, search)
+    if request.args.get("bookable_only"):
+        query = query.filter(treaking_table.status.in_(list(BOOKABLE_STATUSES)))
+    return jsonify([trek_to_dict(t, user.id if user else None) for t in query.all()]), 200
+
+
+@app.route("/treks/<int:trek_id>", methods=["PUT"])
+@admin_required
+def update_trek(trek_id):
+    trek = treaking_table.query.get(trek_id)
+    if not trek:
+        return jsonify({"message": "Trek not found"}), 404
+    data = request.get_json() or {}
+    name = data.get("name", trek.name)
+    location = data.get("location", trek.location)
+    start_date = data.get("start_date", trek.start_date)
+    end_date = data.get("end_date", trek.end_date)
+    slots = data.get("slots", trek.slots)
+    check_start = not data.get("start_date") or data.get("start_date") != trek.start_date
+    error = validate_trek(name, location, start_date, end_date, slots, trek_id=trek_id, check_start_today=check_start)
+    if error:
+        return jsonify({"message": error}), 400
+    coordinator_id = data.get("coordinator_id", trek.coordinator_id) if "coordinator_id" in data else trek.coordinator_id
+    conflict = staff_conflict(coordinator_id, start_date, end_date, exclude_id=trek_id)
+    if conflict:
+        return jsonify({"message": f"Staff already assigned to overlapping trek '{conflict.name}'"}), 400
+    for field in ("name", "location", "duration", "start_date", "end_date", "difficulty"):
+        if data.get(field):
+            setattr(trek, field, data.get(field))
+    if data.get("slots") is not None:
+        trek.slots = int(slots)
+    if data.get("status"):
+        trek.status = data.get("status")
+        trek.pending_status = None
+    if "coordinator_id" in data:
+        trek.coordinator_id = data.get("coordinator_id")
+    db.session.commit()
+    return jsonify({"message": "Trek updated successfully"}), 200
+
+
+@app.route("/treks/<int:trek_id>", methods=["DELETE"])
+@admin_required
+def delete_trek(trek_id):
+    trek = treaking_table.query.get(trek_id)
+    if not trek:
+        return jsonify({"message": "Trek not found"}), 404
+    booking.query.filter_by(treaking_table_id=trek_id).delete()
+    db.session.delete(trek)
+    db.session.commit()
+    return jsonify({"message": "Trek and all related bookings deleted successfully"}), 200
+
+
+@app.route("/treks/<int:trek_id>/approve-status", methods=["PUT"])
+@admin_required
+def approve_trek_status(trek_id):
+    trek = treaking_table.query.get(trek_id)
+    if not trek or not trek.pending_status:
+        return jsonify({"message": "No pending status change to approve"}), 400
+    trek.status = trek.pending_status
+    trek.pending_status = None
+    db.session.commit()
+    return jsonify({"message": "Trek status change approved", "status": trek.status}), 200
+
+
+@app.route("/treks/<int:trek_id>/reject-status", methods=["PUT"])
+@admin_required
+def reject_trek_status(trek_id):
+    trek = treaking_table.query.get(trek_id)
+    if not trek or not trek.pending_status:
+        return jsonify({"message": "No pending status change to reject"}), 400
+    rejected = trek.pending_status
+    trek.pending_status = None
+    db.session.commit()
+    return jsonify({"message": f"Status change to '{rejected}' rejected", "status": trek.status}), 200
+
+# =========================================================
+# SEED DATA
+# =========================================================
+
+def seed_default_admin():
+    if User.query.filter_by(email="admin@gmail.com").first():
+        return
+    db.session.add(User(
+        name="Admin", username="admin", email="admin@gmail.com",
+        password=generate_password_hash("admin123"), role="admin", verified=True, active=True,
+    ))
+    db.session.commit()
+    print("Default admin created - username: admin, password: admin123")
+
+
+if __name__ == "__main__":
     with app.app_context():
         db.create_all()
-    app.run(debug = True)
+        os.makedirs("exports", exist_ok=True)
+        seed_default_admin()
+    app.run(debug=True)
