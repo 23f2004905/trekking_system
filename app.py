@@ -5,13 +5,19 @@ from flask_jwt_extended import (
     create_access_token, JWTManager, jwt_required, get_jwt_identity,
 )
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime, date, timedelta 
 from functools import wraps
 import os
 import json
+import csv
+import io
+from flask import Response
 from flask_caching import Cache
+from celery import Celery
 from sqlalchemy import text, or_
-from datetime import datetime, date, timedelta   # add timedelta
+from celery.schedules import crontab
 from flask_mail import Mail, Message
+
 
 app = Flask(__name__)
 
@@ -29,13 +35,125 @@ app.config["CACHE_TYPE"] = "RedisCache"
 app.config["CACHE_REDIS_HOST"] = "localhost"
 app.config["CACHE_REDIS_PORT"] = 6379
 app.config["CACHE_REDIS_DB"] = 0
-app.config["CACHE_DEFAULT_TIMEOUT"] = 60   
+app.config["CACHE_DEFAULT_TIMEOUT"] = 60 
 
 cache = Cache(app)
 
+app.config["MAIL_SERVER"] = "smtp.gmail.com"
+app.config["MAIL_PORT"] = 587
+app.config["MAIL_USE_TLS"] = True
+app.config["MAIL_USERNAME"] = "nidziitm@gmail.com"      
+app.config["MAIL_PASSWORD"] = "vpqo uvto xhbb ztrv" 
+app.config["MAIL_DEFAULT_SENDER"] = "nidziitm@gmail.com"
+
+mail = Mail(app)
+
 def clear_cache():
     cache.clear()
-from datetime import timedelta
+
+def make_celery(flask_app):
+    celery_app = Celery(
+        flask_app.import_name,
+        broker="redis://localhost:6379/1",
+        backend="redis://localhost:6379/1",
+    )
+    celery_app.conf.update(
+        timezone="Asia/Kolkata",
+        enable_utc=True,
+        beat_schedule={
+            "daily-trek-reminder": {
+                "task": "send_trek_reminders",
+                "schedule": timedelta(seconds=10)
+            },
+        },
+    )
+
+    class ContextTask(celery_app.Task):
+        def __call__(self, *args, **kwargs):
+            with flask_app.app_context():
+                return self.run(*args, **kwargs)
+
+    celery_app.Task = ContextTask
+    return celery_app
+
+
+celery = make_celery(app)
+
+# =========================================================
+# CELERY TASKS
+# =========================================================
+
+def hash_password(raw):
+    return generate_password_hash(raw)
+
+
+def verify_password(user, raw):
+    """Check a password, transparently migrating legacy plaintext values."""
+    stored = user.password or ""
+    if not stored.startswith(("pbkdf2:", "scrypt:")):
+        # legacy plaintext record: verify then upgrade to a hash
+        if stored == raw:
+            user.password = generate_password_hash(raw)
+            db.session.commit()
+            return True
+        return False
+    return check_password_hash(stored, raw)
+
+
+def current_user():
+    identity = get_jwt_identity()
+    if identity is None:
+        return None
+    return User.query.get(int(identity))
+
+
+def role_required(*roles):
+    """Require a valid JWT and (optionally) one of the given roles."""
+    def wrapper(fn):
+        @wraps(fn)
+        @jwt_required()
+        def decorated(*args, **kwargs):
+            user = current_user()
+            if not user:
+                return jsonify({"error": "Unauthorized"}), 401
+            if user.status == "Blacklisted":
+                return jsonify({"error": "Your account has been blacklisted"}), 403
+            if roles and user.role not in roles:
+                return jsonify({"error": "Forbidden: insufficient permissions"}), 403
+            return fn(*args, **kwargs)
+        return decorated
+    return wrapper
+
+@celery.task(name="send_trek_reminders")
+def send_trek_reminders():
+    """Send email to users whose booked trek starts tomorrow."""
+    tomorrow = date.today() + timedelta(days=1)
+
+    treks = treaking_table.query.filter(
+       
+        treaking_table.trek_state == "upcoming"
+    ).all()
+
+    sent = 0
+    for trek in treks:
+        for b in active_bookings(trek):
+            user = b.user
+            msg = Message(
+                subject=f"Reminder: {trek.name} starts tomorrow!",
+                recipients=[user.email],
+                body=(
+                    f"Hi {user.full_name or user.username},\n\n"
+                    f"Your trek \"{trek.name}\" at {trek.location} "
+                    f"starts on {trek.start_date}.\n\n"
+                    f"Difficulty: {trek.difficulty}\n"
+                    f"Duration: {trek.duration}\n\n"
+                    f"See you on the trail!\n"
+                ),
+            )
+            mail.send(msg)
+            sent += 1
+
+    return f"Sent {sent} reminder(s)"
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -356,6 +474,7 @@ def register():
     )
     db.session.add(user)
     db.session.commit()
+    clear_cache()
     return jsonify({"message": "Registration successful"}), 201
 
 
@@ -387,6 +506,7 @@ def profile():
 
 @app.route("/dashboard", methods=["GET"])
 @admin_required
+@cache.cached(timeout=60)
 def dashboard():
     recent = booking.query.order_by(booking.id.desc()).limit(5).all()
     return jsonify({
@@ -470,7 +590,174 @@ def deactivate_staff(staff_id):
     db.session.commit()
     return jsonify({"message": "Staff deactivated successfully"}), 200
 
+# =========================================================
+# EXPORT TREKS
+# =========================================================
 
+@app.route("/export/treks", methods=["GET"])
+@admin_required
+def export_treks():
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "ID",
+        "Trek Name",
+        "Location",
+        "Duration",
+        "Difficulty",
+        "Status",
+        "Total Slots",
+        "Booked",
+        "Available Slots",
+        "Start Date",
+        "End Date"
+    ])
+
+    treks = treaking_table.query.all()
+
+    for trek in treks:
+
+        booked = booking.query.filter_by(
+            treaking_table_id=trek.id
+        ).count()
+
+        available = trek.slots - booked
+
+        writer.writerow([
+            trek.id,
+            trek.name,
+            trek.location,
+            trek.duration,
+            trek.difficulty,
+            trek.status,
+            trek.slots,
+            booked,
+            available,
+            trek.start_date,
+            trek.end_date
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=treks.csv"
+        }
+    )
+# =========================================================
+# EXPORT STAFF
+# =========================================================
+
+@app.route("/export/staff", methods=["GET"])
+@admin_required
+def export_staff():
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+    "Name",
+    "Email",
+    "Phone",
+    "Assigned Treks"
+])
+
+    staff = Staff.query.all()
+
+    for s in staff:
+
+        writer.writerow([
+        s.name,
+        s.email,
+        s.phone,
+        len(s.assigned_treks)
+    ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=staff.csv"
+        }
+    )
+
+# =========================================================
+# EXPORT USERS
+# =========================================================
+
+@app.route("/export/users", methods=["GET"])
+@admin_required
+def export_users():
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Name",
+        "Username",
+        "Email",
+        "Role"
+    ])
+
+    users = User.query.filter_by(role="user").all()
+
+    for u in users:
+
+        writer.writerow([
+        u.name,
+        u.username,
+        u.email,
+        len(u.bookings)
+    ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=users.csv"
+        }
+    )
+    
+@app.route("/export/bookings", methods=["GET"])
+@admin_required
+def export_bookings():
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow([
+        "Booking ID",
+        "Trek",
+        "Location",
+        "Trekker",
+        "Booking Date",
+        "Booking Status",
+        "Payment Status"
+    ])
+
+    bookings = booking.query.all()
+
+    for b in bookings:
+
+        writer.writerow([
+            b.id,
+            b.trek.name,
+            b.trek.location,
+            b.user.name,
+            b.booking_date,
+            b.status,
+            b.payment_status
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": "attachment; filename=bookings.csv"
+        }
+    )
 # =========================================================
 # USER MANAGEMENT (admin only)
 # =========================================================
@@ -530,6 +817,7 @@ def add_trek():
 
 @app.route("/treks", methods=["GET"])
 @jwt_required()
+@cache.cached(timeout=60, query_string=True)
 def get_treks():
 
     search = request.args.get("search", "").strip()
@@ -636,6 +924,7 @@ def book_trek(trek_id):
 
     db.session.add(new_booking)
     db.session.commit()
+    clear_cache()
 
     return jsonify({
         "message": "Trek booked successfully."
@@ -700,6 +989,7 @@ def cancel_booking(booking_id):
     booking_obj.status = "Cancelled"
 
     db.session.commit()
+    clear_cache()
 
     return jsonify({
         "message":"Booking cancelled successfully."
@@ -777,6 +1067,7 @@ def update_trek(trek_id):
     if "coordinator_id" in data:
         trek.coordinator_id = data.get("coordinator_id")
     db.session.commit()
+    clear_cache()
     return jsonify({"message": "Trek updated successfully"}), 200
 
 
@@ -789,6 +1080,7 @@ def delete_trek(trek_id):
     booking.query.filter_by(treaking_table_id=trek_id).delete()
     db.session.delete(trek)
     db.session.commit()
+    clear_cache()
     return jsonify({"message": "Trek and all related bookings deleted successfully"}), 200
 
 
@@ -821,6 +1113,7 @@ def reject_trek_status(trek_id):
 
 @app.route("/staff/dashboard", methods=["GET"])
 @staff_required
+@cache.cached(timeout=60)
 def staff_dashboard():
     user = get_current_user()
     query = treaking_table.query.filter_by(coordinator_id=user.id)
@@ -895,7 +1188,8 @@ def update_trek_status(trek_id):
     }), 200
 
 @app.route("/staff/profile", methods=["GET"])
-@jwt_required()
+@staff_required
+@cache.cached(timeout=120)
 def staff_profile():
 
     current_user_id = get_jwt_identity()
@@ -948,8 +1242,10 @@ def seed_default_admin():
 
 
 if __name__ == "__main__":
+    
     with app.app_context():
         db.create_all()
         os.makedirs("exports", exist_ok=True)
         seed_default_admin()
-    app.run(debug=True)
+    app.run(debug=True, host="127.0.0.1",
+        port=5000)

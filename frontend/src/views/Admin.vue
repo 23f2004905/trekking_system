@@ -130,6 +130,41 @@
             </button>
           </div>
         </section>
+
+        <section class="reports-panel">
+          <div class="panel">
+            <div class="report-header">
+              <div>
+                <h3>Reports & Exports</h3>
+                <p>Download system reports in CSV format.</p>
+              </div>
+
+              <i class="bi bi-download"></i>
+            </div>
+
+            <div class="report-grid">
+              <button class="report-btn" @click="exportTreks">
+                <i class="bi bi-tree-fill"></i>
+                <span>Treks</span>
+              </button>
+
+              <button class="report-btn" @click="exportStaff">
+                <i class="bi bi-person-badge-fill"></i>
+                <span>Staff</span>
+              </button>
+
+              <button class="report-btn" @click="exportUsers">
+                <i class="bi bi-people-fill"></i>
+                <span>Users</span>
+              </button>
+
+              <button class="report-btn" @click="exportBookings">
+                <i class="bi bi-calendar-check-fill"></i>
+                <span>Bookings</span>
+              </button>
+            </div>
+          </div>
+        </section>
       </div>
 
       <!-- TREK MANAGE -->
@@ -475,6 +510,56 @@ const goToAddStaff = () => {
 const logout = () => {
   clearAuth();
   router.push("/login");
+};
+
+// ======================================================
+// CSV EXPORTS
+// ======================================================
+
+const downloadCSV = async (url, filename) => {
+  try {
+    const response = await api.get(url, {
+      responseType: "blob"
+    });
+
+    const blob = new Blob([response.data], {
+      type: "text/csv"
+    });
+
+    const link = document.createElement("a");
+
+    link.href = window.URL.createObjectURL(blob);
+
+    link.download = filename;
+
+    document.body.appendChild(link);
+
+    link.click();
+
+    document.body.removeChild(link);
+
+    window.URL.revokeObjectURL(link.href);
+  } catch (error) {
+    console.log(error);
+
+    alert("Unable to download CSV.");
+  }
+};
+
+const exportTreks = () => {
+  downloadCSV("/export/treks", "treks.csv");
+};
+
+const exportStaff = () => {
+  downloadCSV("/export/staff", "staff.csv");
+};
+
+const exportUsers = () => {
+  downloadCSV("/export/users", "users.csv");
+};
+
+const exportBookings = () => {
+  downloadCSV("/export/bookings", "bookings.csv");
 };
 
 const switchTab = tab => {
@@ -1086,4 +1171,105 @@ onMounted(() => {
     grid-template-columns: 1fr;
   }
 }
+
+/* ===========================
+   Reports
+=========================== */
+
+.reports-panel {
+  margin-top: 30px;
+}
+
+.report-header {
+  display: flex;
+
+  justify-content: space-between;
+
+  align-items: center;
+
+  margin-bottom: 25px;
+}
+
+.report-header h3 {
+  margin: 0;
+
+  font-size: 24px;
+}
+
+.report-header p {
+  color: #777;
+
+  margin-top: 6px;
+}
+
+.report-header i {
+  font-size: 40px;
+
+  color: #1f5132;
+}
+
+.report-grid {
+  display: grid;
+
+  grid-template-columns: repeat(4, 1fr);
+
+  gap: 20px;
+}
+
+.report-btn {
+  background: white;
+
+  border: 2px solid #e6e6e6;
+
+  border-radius: 14px;
+
+  padding: 28px;
+
+  cursor: pointer;
+
+  transition: 0.3s;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+
+  gap: 12px;
+
+  font-weight: 600;
+
+  font-size: 18px;
+}
+
+.report-btn i {
+  font-size: 34px;
+
+  color: #1f5132;
+}
+
+.report-btn:hover {
+  background: #1f5132;
+
+  color: white;
+
+  transform: translateY(-4px);
+}
+
+.report-btn:hover i {
+  color: white;
+}
+
+@media (max-width: 900px) {
+  .report-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .report-grid {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
+
