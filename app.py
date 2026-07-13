@@ -5,16 +5,14 @@ from flask_jwt_extended import (
     create_access_token, JWTManager, jwt_required, get_jwt_identity,
 )
 from werkzeug.security import generate_password_hash, check_password_hash
-from datetime import datetime, date
 from functools import wraps
 import os
 import json
 from flask_caching import Cache
-from sqlalchemy import text
+from sqlalchemy import text, or_
 from datetime import datetime, date, timedelta   # add timedelta
 from flask_mail import Mail, Message
-from celery import Celery
-from celery.schedules import crontab
+
 app = Flask(__name__)
 
 CORS(app)
@@ -38,11 +36,6 @@ cache = Cache(app)
 def clear_cache():
     cache.clear()
 from datetime import timedelta
-
-
-
-mail = Mail(app)
-
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(100), nullable=False)
@@ -109,9 +102,37 @@ class booking(db.Model):
 # HELPERS
 # =========================================================
 
+TREK_STATUS = [
+
+    "Upcoming",
+
+    "Ongoing",
+
+    "Completed"
+
+]
+
+STAFF_STATUS_REQUESTS = [
+
+    "Ongoing",
+
+    "Completed"
+
+]
+
 def get_current_user():
     user_id = get_jwt_identity()
     return User.query.get(int(user_id)) if user_id else None
+
+def available_slots(trek):
+
+    return max(
+
+        0,
+
+        trek.slots - count_active_bookings(trek.id)
+
+    )
 
 
 def verify_role(user, role):
@@ -156,7 +177,14 @@ def user_required(fn):
 
 
 def count_active_bookings(trek_id):
-    return booking.query.filter_by(treaking_table_id=trek_id, status="Booked").count()
+
+    return booking.query.filter(
+
+        booking.treaking_table_id == trek_id,
+
+        booking.status != "Cancelled"
+
+    ).count()
 
 
 def parse_date(date_str):
@@ -281,7 +309,6 @@ def get_popular_treks(limit=5):
             if popular[j]["bookings"] > popular[i]["bookings"]:
                 popular[i], popular[j] = popular[j], popular[i]
     return popular[:limit]
-
 
 # =========================================================
 # AUTH
@@ -502,23 +529,221 @@ def add_trek():
 
 
 @app.route("/treks", methods=["GET"])
-@jwt_required(optional=True)
+@jwt_required()
 def get_treks():
-    user = get_current_user()
+
+    search = request.args.get("search", "").strip()
+
+    location = request.args.get("location", "").strip()
+
+    difficulty = request.args.get("difficulty", "").strip()
+
+    status = request.args.get("status", "").strip()
+
     query = treaking_table.query
-    if request.args.get("difficulty"):
-        query = query.filter_by(difficulty=request.args.get("difficulty"))
-    if request.args.get("location"):
-        query = query.filter(treaking_table.location.ilike(f"%{request.args.get('location')}%"))
-    if request.args.get("duration"):
-        query = query.filter(treaking_table.duration.ilike(f"%{request.args.get('duration')}%"))
-    if request.args.get("status"):
-        query = query.filter_by(status=request.args.get("status"))
-    search = request.args.get("search")
-    query = filter_treks_by_search(query, search)
-    if request.args.get("bookable_only"):
-        query = query.filter(treaking_table.status.in_(list(BOOKABLE_STATUSES)))
-    return jsonify([trek_to_dict(t, user.id if user else None) for t in query.all()]), 200
+
+    if search:
+        query = query.filter(
+            treaking_table.name.ilike(f"%{search}%")
+        )
+
+    if location:
+        query = query.filter_by(location=location)
+
+    if difficulty:
+        query = query.filter_by(difficulty=difficulty)
+
+    if status:
+        query = query.filter_by(status=status)
+
+    treks = query.all()
+
+    result = []
+
+    for trek in treks:
+
+        booked = booking.query.filter_by(
+            treaking_table_id=trek.id
+        ).count()
+
+        result.append({
+
+    "id": trek.id,
+    "name": trek.name,
+    "location": trek.location,
+    "duration": trek.duration,
+    "difficulty": trek.difficulty,
+    "status": trek.status,
+    "start_date": trek.start_date,
+    "end_date": trek.end_date,
+
+    "slots": trek.slots,
+
+    "participants": booked,
+
+    "available_slots": max(0, trek.slots - booked),
+
+    "coordinator": trek.coordinator.name if trek.coordinator else None
+
+})
+
+    return jsonify(result)
+
+@app.route("/book/<int:trek_id>", methods=["POST"])
+@jwt_required()
+def book_trek(trek_id):
+
+    user_id = get_jwt_identity()
+
+    trek = treaking_table.query.get(trek_id)
+
+    if not trek:
+        return jsonify({
+            "message": "Trek not found"
+        }), 404
+
+    if trek.status != "Upcoming":
+        return jsonify({
+            "message": "Booking is allowed only for upcoming treks."
+        }), 400
+
+    already = booking.query.filter_by(
+        user_id=user_id,
+        treaking_table_id=trek_id
+    ).first()
+
+    if already:
+        return jsonify({
+            "message": "You have already booked this trek."
+        }), 400
+
+    booked = booking.query.filter_by(
+        treaking_table_id=trek_id
+    ).count()
+
+    if booked >= trek.slots:
+        return jsonify({
+            "message": "No slots available."
+        }), 400
+
+    new_booking = booking(
+        user_id=user_id,
+        treaking_table_id=trek_id,
+        booking_date=datetime.now().strftime("%d-%m-%Y"),
+        status="Booked",
+        payment_status="Pending"
+    )
+
+    db.session.add(new_booking)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Trek booked successfully."
+    }), 201
+
+
+@app.route("/my_bookings", methods=["GET"])
+@jwt_required()
+def my_bookings():
+
+    user_id = get_jwt_identity()
+
+    bookings = booking.query.filter_by(
+        user_id=user_id
+    ).all()
+
+    result = []
+
+    for b in bookings:
+
+        result.append({
+
+    "id": b.id,
+
+    "trek_id": b.treaking_table_id,
+
+    "trek": b.trek.name,
+
+    "location": b.trek.location,
+
+    "booking_date": b.booking_date,
+
+    "status": b.status,
+
+    "payment_status": b.payment_status
+
+})
+
+    return jsonify(result)
+
+@app.route("/booking/<int:booking_id>/cancel", methods=["PUT"])
+@jwt_required()
+def cancel_booking(booking_id):
+
+    user_id = get_jwt_identity()
+
+    booking_obj = booking.query.filter_by(
+        id=booking_id,
+        user_id=user_id
+    ).first()
+
+    if not booking_obj:
+        return jsonify({
+            "message": "Booking not found."
+        }),404
+
+    if booking_obj.status != "Booked":
+        return jsonify({
+            "message":"Booking cannot be cancelled."
+        }),400
+
+    booking_obj.status = "Cancelled"
+
+    db.session.commit()
+
+    return jsonify({
+        "message":"Booking cancelled successfully."
+    })
+
+@app.route("/trek/<int:trek_id>", methods=["GET"])
+@jwt_required()
+def trek_details(trek_id):
+
+    trek = treaking_table.query.get(trek_id)
+
+    if not trek:
+
+        return jsonify({
+            "message":"Trek not found"
+        }),404
+
+    booked = booking.query.filter_by(
+        treaking_table_id=trek.id
+    ).count()
+
+    return jsonify({
+
+        "id": trek.id,
+
+        "name": trek.name,
+
+        "location": trek.location,
+
+        "duration": trek.duration,
+
+        "difficulty": trek.difficulty,
+
+        "status": trek.status,
+
+        "start_date": trek.start_date,
+
+        "end_date": trek.end_date,
+
+        "slots": trek.slots,
+
+        "available_slots": trek.slots-booked
+
+    })
 
 
 @app.route("/treks/<int:trek_id>", methods=["PUT"])

@@ -146,7 +146,7 @@ const login = async () => {
     } else if (role === "staff") {
       router.push("/staff");
     } else {
-      router.push("/dashboard");
+      router.push("/trekker");
     }
   } catch (error) {
     alert("Invalid Username or Password");
