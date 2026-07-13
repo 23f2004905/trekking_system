@@ -45,3 +45,7 @@ export function getRole() {
     return localStorage.getItem("role");
 
 }
+
+export async function getStaffProfile() {
+    return api.get("/staff/profile");
+}

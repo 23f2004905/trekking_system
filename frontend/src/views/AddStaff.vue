@@ -1,254 +1,193 @@
 <template>
+<div class="page">
 
-<div class="staff-page">
-
-    <!-- Header -->
-
-    <div class="page-header">
-
-        <button
-        class="back-btn"
-        @click="goBack">
-
-            <i class="bi bi-arrow-left"></i>
-
-            Dashboard
-
+    <div class="top-bar">
+        <button class="back-btn" @click="$router.push('/admin')">
+            ← Back to Dashboard
         </button>
-
-        <h2>Add New Staff</h2>
-
     </div>
-
-    <!-- Form Card -->
 
     <div class="staff-card">
 
-        <h3>
+        <div class="header">
+            <h1>Add New Staff</h1>
+            <p>Register a new trek guide or staff member.</p>
+        </div>
 
-            <i class="bi bi-person-plus-fill"></i>
+        <form @submit.prevent="addStaff">
 
-            Staff Registration
+            <div class="form-grid">
 
-        </h3>
-
-        <p>
-            Register a new trek guide or staff member.
-        </p>
-
-        <form>
-
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="input-group">
-
+                <!-- Full Name -->
+                <div class="form-group">
                     <label>Full Name</label>
-
                     <input
-                    v-model="name"
-                    type="text"
-                    placeholder="Enter full name">
-
+                        v-model="staff.name"
+                        type="text"
+                        placeholder="Enter full name"
+                        required
+                    >
                 </div>
 
-                <div class="input-group">
-
+                <!-- Username -->
+                <div class="form-group">
                     <label>Username</label>
-
                     <input
-                    v-model="username"
-                    type="text"
-                    placeholder="Username">
-
+                        v-model="staff.username"
+                        type="text"
+                        placeholder="Choose username"
+                        required
+                    >
                 </div>
 
-            </div>
-
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="input-group">
-
+                <!-- Email -->
+                <div class="form-group">
                     <label>Email</label>
-
                     <input
-                    v-model="email"
-                    type="email"
-                    placeholder="Email">
-
+                        v-model="staff.email"
+                        type="email"
+                        placeholder="Enter email"
+                        required
+                    >
                 </div>
 
-                <div class="input-group">
-
-                    <label>Phone</label>
-
+                <!-- Phone -->
+                <div class="form-group">
+                    <label>Phone Number</label>
                     <input
-                    v-model="phone"
-                    type="text"
-                    placeholder="Phone">
-
+                        v-model="staff.phone"
+                        type="text"
+                        placeholder="Phone number"
+                        required
+                    >
                 </div>
 
-            </div>
-
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="input-group">
-
+                <!-- Gender -->
+                <div class="form-group">
                     <label>Gender</label>
 
-                    <select v-model="gender">
+                    <select v-model="staff.gender">
 
-                        <option value="">Select</option>
-
+                        <option value="">Select Gender</option>
                         <option>Male</option>
-
                         <option>Female</option>
-
                         <option>Other</option>
 
                     </select>
-
                 </div>
 
-                <div class="input-group">
-
+                <!-- Experience -->
+                <div class="form-group">
                     <label>Experience</label>
 
                     <input
-                    v-model="experience"
-                    type="number"
-                    placeholder="Years">
-
+                        v-model="staff.experience"
+                        type="number"
+                        placeholder="Years of experience"
+                    >
                 </div>
 
-            </div>
-
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="input-group">
-
+                <!-- Qualification -->
+                <div class="form-group">
                     <label>Qualification</label>
 
                     <input
-                    v-model="qualification"
-                    type="text"
-                    placeholder="Qualification">
-
+                        v-model="staff.qualification"
+                        type="text"
+                        placeholder="Qualification"
+                    >
                 </div>
 
-                <div class="input-group">
-
+                <!-- Salary -->
+                <div class="form-group">
                     <label>Salary</label>
 
                     <input
-                    v-model="salary"
-                    type="number"
-                    placeholder="Salary">
-
+                        v-model="staff.salary"
+                        type="number"
+                        placeholder="Salary"
+                    >
                 </div>
 
-            </div>
-
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="input-group">
-
+                <!-- Role -->
+                <div class="form-group">
                     <label>Role</label>
 
-                    <select v-model="role">
+                    <select v-model="staff.role">
 
+                        <option value="">Select Role</option>
                         <option>Trek Guide</option>
-
                         <option>Coordinator</option>
-
-                        <option>Manager</option>
+                        <option>Instructor</option>
 
                     </select>
-
                 </div>
 
-                <div class="input-group">
-
+                <!-- Joining Date -->
+                <div class="form-group">
                     <label>Joining Date</label>
 
                     <input
-                    v-model="joiningDate"
-                    type="date">
-
+                        v-model="staff.joining_date"
+                        type="date"
+                    >
                 </div>
 
-            </div>
+                <!-- Password -->
+                <div class="form-group">
+                    <label>Password</label>
 
-            <!-- Row -->
-
-            <div class="row">
-
-                <div class="password-box">
-                    <input v-model="password" :type="showPassword ? 'text' : 'password'" placeholder="Password" class="custom-input">
-                    <button type="button" class="eye-btn" @click="togglePassword">
-                        <i :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"></i>
-                    </button>
+                    <input
+                        v-model="staff.password"
+                        type="password"
+                        placeholder="Password"
+                        required
+                    >
                 </div>
 
-                <div class="password-box">
-                    <input v-model="confirmPassword" :type="showConfirmPassword ? 'text' : 'password'" placeholder="Confirm Password" class="custom-input">
+                <!-- Confirm Password -->
+                <div class="form-group">
+                    <label>Confirm Password</label>
 
-                    <button type="button" class="eye-btn" @click="toggleConfirmPassword">
-                        <i :class="showConfirmPassword ? 'bi bi-eye-slash-fill'
-        : 'bi bi-eye-fill'">
-
-        </i>
-
-    </button>
-
-</div>
+                    <input
+                        v-model="confirmPassword"
+                        type="password"
+                        placeholder="Confirm Password"
+                        required
+                    >
+                </div>
 
             </div>
 
             <!-- Address -->
 
-            <div class="input-group">
+            <div class="form-group full-width">
 
                 <label>Address</label>
 
                 <textarea
-                v-model="address"
-                rows="3"
-                placeholder="Enter address">
-
-                </textarea>
+                    v-model="staff.address"
+                    rows="4"
+                    placeholder="Enter address"
+                ></textarea>
 
             </div>
 
-            <!-- Buttons -->
-
-            <div class="buttons">
+            <div class="button-group">
 
                 <button
-                type="button"
-                class="cancel-btn"
-                @click="goBack">
-
+                    type="button"
+                    class="cancel-btn"
+                    @click="$router.push('/admin')"
+                >
                     Cancel
-
                 </button>
 
                 <button
-                class="save-btn"
-                @click.prevent="addStaff">
-
+                    type="submit"
+                    class="submit-btn"
+                >
                     Add Staff
-
                 </button>
 
             </div>
@@ -258,7 +197,6 @@
     </div>
 
 </div>
-
 </template>
 
 <script setup>
@@ -268,99 +206,35 @@ import api from "../api";
 
 const router = useRouter();
 
-const name = ref("");
-const username = ref("");
-const email = ref("");
-const phone = ref("");
-const gender = ref("");
-const experience = ref("");
-const qualification = ref("");
-const salary = ref("");
-const role = ref("");
-const joiningDate = ref("");
-const address = ref("");
-const password = ref("");
 const confirmPassword = ref("");
-const loading = ref(false);
-const showPassword = ref(false);
-const showConfirmPassword = ref(false);
 
-const togglePassword = () => {
-    showPassword.value = !showPassword.value;
-};
-
-const toggleConfirmPassword = () => {
-    showConfirmPassword.value = !showConfirmPassword.value;
-};
-
-const goBack = () => {
-    router.push("/admin");
-};
+const staff = ref({
+    name: "",
+    username: "",
+    email: "",
+    phone: "",
+    gender: "",
+    experience: "",
+    qualification: "",
+    salary: "",
+    role: "",
+    joining_date: "",
+    address: "",
+    password: ""
+});
 
 const addStaff = async () => {
 
-    if (
-        !name.value ||
-        !username.value ||
-        !email.value ||
-        !phone.value ||
-        !gender.value ||
-        !experience.value ||
-        !qualification.value ||
-        !salary.value ||
-        !role.value ||
-        !joiningDate.value ||
-        !address.value ||
-        !password.value ||
-        !confirmPassword.value
-    ) {
-
-        alert("Please fill all fields.");
-
-        return;
-
-    }
-
-    if (password.value !== confirmPassword.value) {
-
+    if (staff.value.password !== confirmPassword.value) {
         alert("Passwords do not match.");
-
         return;
-
     }
-
-    loading.value = true;
 
     try {
 
-        const response = await api.post("/add_staff", {
+        const response = await api.post("/add_staff", staff.value);
 
-                name: name.value,
-
-                username: username.value,
-
-                email: email.value,
-
-                phone: phone.value,
-
-                gender: gender.value,
-
-                experience: experience.value,
-
-                qualification: qualification.value,
-
-                salary: salary.value,
-
-                role: role.value,
-
-                joining_date: joiningDate.value,
-
-                address: address.value,
-
-                password: password.value
-        });
-
-        alert(response.data.message);
+        alert(response.data.message || "Staff added successfully.");
 
         router.push("/admin");
 
@@ -368,27 +242,202 @@ const addStaff = async () => {
 
     catch (error) {
 
-        console.log(error);
+        console.error(error);
 
-        if (error.response) {
-
-            alert(error.response.data.message);
-
-        }
-
-        else {
-
-            alert("Server Error");
-
-        }
-
-    }
-
-    finally {
-
-        loading.value = false;
+        alert(
+            error.response?.data?.message ||
+            "Unable to add staff."
+        );
 
     }
 
 };
 </script>
+
+<style scoped>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+.page{
+    min-height:100vh;
+    background:#f4f7f4;
+    padding:40px;
+    font-family:'Poppins',sans-serif;
+}
+
+.top-bar{
+    margin-bottom:25px;
+}
+
+.back-btn{
+    background:#ffffff;
+    border:none;
+    padding:12px 20px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:15px;
+    font-weight:600;
+    color:#264d36;
+    box-shadow:0 4px 15px rgba(0,0,0,.08);
+    transition:.3s;
+}
+
+.back-btn:hover{
+    background:#264d36;
+    color:white;
+}
+
+.staff-card{
+    background:white;
+    border-radius:20px;
+    padding:40px;
+    box-shadow:0 10px 35px rgba(0,0,0,.08);
+}
+
+.header{
+    margin-bottom:35px;
+}
+
+.header h1{
+    font-size:40px;
+    color:#264d36;
+    margin-bottom:8px;
+    font-weight:700;
+}
+
+.header p{
+    color:#666;
+    font-size:17px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:22px;
+}
+
+.form-group{
+    display:flex;
+    flex-direction:column;
+}
+
+.form-group label{
+    font-size:15px;
+    font-weight:600;
+    color:#264d36;
+    margin-bottom:8px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea{
+    width:100%;
+    padding:14px 18px;
+    border:1px solid #d9d9d9;
+    border-radius:12px;
+    font-size:15px;
+    transition:.25s;
+    outline:none;
+    background:white;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus{
+    border-color:#264d36;
+    box-shadow:0 0 0 4px rgba(38,77,54,.12);
+}
+
+textarea{
+    resize:none;
+}
+
+.full-width{
+    margin-top:25px;
+}
+
+.full-width textarea{
+    min-height:120px;
+}
+
+.button-group{
+    margin-top:35px;
+    display:flex;
+    justify-content:flex-end;
+    gap:15px;
+}
+
+.cancel-btn{
+    background:#ffffff;
+    color:#264d36;
+    border:2px solid #264d36;
+    padding:14px 32px;
+    border-radius:12px;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.3s;
+}
+
+.cancel-btn:hover{
+    background:#264d36;
+    color:#ffffff;
+}
+
+.submit-btn{
+    background:#264d36;
+    color:#ffffff;
+    border:none;
+    padding:14px 36px;
+    border-radius:12px;
+    font-size:16px;
+    font-weight:600;
+    cursor:pointer;
+    transition:.3s;
+    box-shadow:0 8px 18px rgba(38,77,54,.18);
+}
+
+.submit-btn:hover{
+    background:#1d3b2a;
+    transform:translateY(-2px);
+}
+
+.submit-btn:active{
+    transform:translateY(0);
+}
+
+@media(max-width:900px){
+
+    .page{
+        padding:20px;
+    }
+
+    .staff-card{
+        padding:25px;
+    }
+
+    .header h1{
+        font-size:32px;
+    }
+
+    .form-grid{
+        grid-template-columns:1fr;
+        gap:18px;
+    }
+
+    .button-group{
+        flex-direction:column;
+    }
+
+    .cancel-btn,
+    .submit-btn{
+        width:100%;
+    }
+
+}
+
+</style>

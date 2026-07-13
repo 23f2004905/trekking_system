@@ -1,50 +1,159 @@
 <template>
+
 <div class="register-page">
 
     <div class="register-container">
 
-        <!-- ================= LEFT FORM ================= -->
+        <!-- LEFT SIDE -->
 
-        <div class="form-panel">
+        <div class="left-panel">
+
+            <img
+                :src="registerImage"
+                class="bg-image"
+                alt="TrailScape"
+            >
+
+            <div class="overlay"></div>
+
+            <div class="left-content">
+
+                <RouterLink
+                    to="/"
+                    class="logo"
+                >
+
+                    <i class="bi bi-signpost-2-fill"></i>
+
+                    TrailScape
+
+                </RouterLink>
+
+                <p class="tagline">
+
+                    EXPLORE • DISCOVER • BELONG
+
+                </p>
+
+                <h1>
+
+                    Your next adventure
+                    starts here.
+
+                </h1>
+
+                <p class="description">
+
+                    Join thousands of explorers discovering breathtaking trekking destinations.
+
+                </p>
+
+                <div class="features">
+
+                    <div class="feature">
+
+                        <i class="bi bi-tree-fill"></i>
+
+                        <div>
+
+                            <h4>Curated Treks</h4>
+
+                            <span>
+                                Handpicked treks for every explorer.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="feature">
+
+                        <i class="bi bi-shield-check"></i>
+
+                        <div>
+
+                            <h4>Safe & Secure</h4>
+
+                            <span>
+                                Experienced trek leaders and safety protocols.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="feature">
+
+                        <i class="bi bi-people-fill"></i>
+
+                        <div>
+
+                            <h4>Community</h4>
+
+                            <span>
+                                Connect with fellow trekkers.
+                            </span>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT SIDE -->
+
+        <div class="right-panel">
 
             <div class="register-box">
 
                 <h2>Create Account</h2>
 
                 <p class="subtitle">
-                    Join Trailscape and start your next adventure.
+
+                    Register and begin your trekking journey.
+
                 </p>
 
                 <form @submit.prevent="register">
 
-                    <!-- Full Name -->
+                    <!-- FULL NAME -->
 
-                    <div class="input-group">
+                    <div class="input-group full">
 
-                        <label>Full Name</label>
+                        <label>
+
+                            Full Name
+
+                        </label>
 
                         <input
                             v-model="fullname"
                             type="text"
-                            class="custom-input"
                             placeholder="Enter your full name"
                             required
                         >
 
                     </div>
 
-                    <!-- Username + Email -->
+                    <!-- ROW -->
 
                     <div class="row">
 
                         <div class="input-group">
 
-                            <label>Username</label>
+                            <label>
+
+                                Username
+
+                            </label>
 
                             <input
                                 v-model="username"
                                 type="text"
-                                class="custom-input"
                                 placeholder="Username"
                                 required
                             >
@@ -53,12 +162,15 @@
 
                         <div class="input-group">
 
-                            <label>Email</label>
+                            <label>
+
+                                Email
+
+                            </label>
 
                             <input
                                 v-model="email"
                                 type="email"
-                                class="custom-input"
                                 placeholder="Email"
                                 required
                             >
@@ -67,18 +179,21 @@
 
                     </div>
 
-                    <!-- Phone + DOB -->
+                    <!-- ROW -->
 
                     <div class="row">
 
                         <div class="input-group">
 
-                            <label>Phone</label>
+                            <label>
+
+                                Phone
+
+                            </label>
 
                             <input
                                 v-model="phone"
                                 type="text"
-                                class="custom-input"
                                 placeholder="Phone Number"
                                 required
                             >
@@ -87,91 +202,17 @@
 
                         <div class="input-group">
 
-                            <label>Date of Birth</label>
+                            <label>
 
-                            <input
-                                v-model="dob"
-                                type="date"
-                                class="custom-input"
-                                required
-                            >
+                                Password
 
-                        </div>
-
-                    </div>
-
-                    <!-- Gender + Qualification -->
-
-                    <div class="row">
-
-                        <div class="input-group">
-
-                            <label>Gender</label>
-
-                            <select
-                                v-model="gender"
-                                class="custom-input"
-                                required
-                            >
-
-                                <option disabled value="">
-                                    Select Gender
-                                </option>
-
-                                <option>Male</option>
-                                <option>Female</option>
-                                <option>Other</option>
-
-                            </select>
-
-                        </div>
-
-                        <div class="input-group">
-
-                            <label>Qualification</label>
-
-                            <input
-                                v-model="qualification"
-                                type="text"
-                                class="custom-input"
-                                placeholder="Qualification"
-                                required
-                            >
-
-                        </div>
-
-                    </div>
-
-                    <!-- Address -->
-
-                    <div class="input-group">
-
-                        <label>Address</label>
-
-                        <input
-                            v-model="address"
-                            type="text"
-                            class="custom-input"
-                            placeholder="Enter your address"
-                            required
-                        >
-
-                    </div>
-
-                    <!-- Password + Confirm Password -->
-
-                    <div class="row">
-
-                        <div class="input-group">
-
-                            <label>Password</label>
+                            </label>
 
                             <div class="password-box">
 
                                 <input
                                     v-model="password"
                                     :type="showPassword ? 'text' : 'password'"
-                                    class="custom-input"
                                     placeholder="Password"
                                     required
                                 >
@@ -183,41 +224,7 @@
                                 >
 
                                     <i
-                                        :class="showPassword
-                                        ? 'bi bi-eye-slash-fill'
-                                        : 'bi bi-eye-fill'"
-                                    ></i>
-
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                        <div class="input-group">
-
-                            <label>Confirm Password</label>
-
-                            <div class="password-box">
-
-                                <input
-                                    v-model="confirmPassword"
-                                    :type="showConfirmPassword ? 'text' : 'password'"
-                                    class="custom-input"
-                                    placeholder="Confirm Password"
-                                    required
-                                >
-
-                                <button
-                                    type="button"
-                                    class="eye-btn"
-                                    @click="toggleConfirmPassword"
-                                >
-
-                                    <i
-                                        :class="showConfirmPassword
-                                        ? 'bi bi-eye-slash-fill'
-                                        : 'bi bi-eye-fill'"
+                                        :class="showPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"
                                     ></i>
 
                                 </button>
@@ -228,7 +235,40 @@
 
                     </div>
 
-                    <!-- Register Button -->
+                    <!-- CONFIRM PASSWORD -->
+
+                    <div class="input-group full">
+
+                        <label>
+
+                            Confirm Password
+
+                        </label>
+
+                        <div class="password-box">
+
+                            <input
+                                v-model="confirmPassword"
+                                :type="showConfirmPassword ? 'text' : 'password'"
+                                placeholder="Confirm Password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                class="eye-btn"
+                                @click="toggleConfirmPassword"
+                            >
+
+                                <i
+                                    :class="showConfirmPassword ? 'bi bi-eye-slash-fill' : 'bi bi-eye-fill'"
+                                ></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
 
                     <button
                         class="register-btn"
@@ -236,11 +276,15 @@
                     >
 
                         <span v-if="!loading">
+
                             Create Account
+
                         </span>
 
                         <span v-else>
-                            Creating Account...
+
+                            Creating...
+
                         </span>
 
                     </button>
@@ -258,7 +302,9 @@
                     Already have an account?
 
                     <RouterLink to="/login">
+
                         Login
+
                     </RouterLink>
 
                 </p>
@@ -267,90 +313,18 @@
 
         </div>
 
-        <!-- ================= RIGHT PANEL ================= -->
-
-        <div class="image-panel">
-
-            <img
-                :src="registerImage"
-                class="background-image"
-                alt="Trailscape"
-            >
-
-            <div class="overlay"></div>
-
-            <div class="image-content">
-
-                <RouterLink
-                    to="/"
-                    class="brand"
-                >
-
-                    <i class="bi bi-signpost-2-fill"></i>
-
-                    Trailscape
-
-                </RouterLink>
-
-                <span class="tagline">
-                    EXPLORE • DISCOVER • BELONG
-                </span>
-
-                <h1>
-                    Adventure Begins Here.
-                </h1>
-
-                <p>
-
-                    Discover breathtaking trekking destinations,
-                    connect with passionate trekkers,
-                    and create unforgettable memories with Trailscape.
-
-                </p>
-
-                <div class="feature-list">
-
-                    <div class="feature">
-
-                        <i class="bi bi-tree-fill"></i>
-
-                        <span>Beautiful Trails</span>
-
-                    </div>
-
-                    <div class="feature">
-
-                        <i class="bi bi-shield-check"></i>
-
-                        <span>Safe Adventures</span>
-
-                    </div>
-
-                    <div class="feature">
-
-                        <i class="bi bi-people-fill"></i>
-
-                        <span>Community Driven</span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
     </div>
 
 </div>
+
 </template>
 
 <script setup>
 
 import { ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import registerImage from "../assets/images/hero.jpg";
 import api from "../api";
+import registerImage from "../assets/images/hero.jpg";
 
 const router = useRouter();
 
@@ -362,16 +336,14 @@ const fullname = ref("");
 const username = ref("");
 const email = ref("");
 const phone = ref("");
-const dob = ref("");
-const gender = ref("");
-const qualification = ref("");
-const address = ref("");
 
 const password = ref("");
 const confirmPassword = ref("");
 
+const loading = ref(false);
+
 /* ==========================
-      PASSWORD TOGGLE
+        PASSWORD
 ========================== */
 
 const showPassword = ref(false);
@@ -386,23 +358,23 @@ const toggleConfirmPassword = () => {
 };
 
 /* ==========================
-        LOADING
-========================== */
-
-const loading = ref(false);
-
-/* ==========================
-      VALIDATION
+        VALIDATION
 ========================== */
 
 const validateEmail = (email) => {
+
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     return regex.test(email);
+
 };
 
 const validatePhone = (phone) => {
+
     const regex = /^[6-9]\d{9}$/;
+
     return regex.test(phone);
+
 };
 
 /* ==========================
@@ -416,35 +388,46 @@ const register = async () => {
         !username.value ||
         !email.value ||
         !phone.value ||
-        !dob.value ||
-        !gender.value ||
-        !qualification.value ||
-        !address.value ||
         !password.value ||
         !confirmPassword.value
     ) {
-        alert("Please fill all the fields.");
+
+        alert("Please fill all fields.");
+
         return;
+
     }
 
     if (!validateEmail(email.value)) {
-        alert("Please enter a valid email address.");
+
+        alert("Please enter a valid email.");
+
         return;
+
     }
 
     if (!validatePhone(phone.value)) {
-        alert("Please enter a valid 10-digit phone number.");
+
+        alert("Please enter a valid phone number.");
+
         return;
+
     }
 
     if (password.value.length < 6) {
-        alert("Password must contain at least 6 characters.");
+
+        alert("Password should contain at least 6 characters.");
+
         return;
+
     }
 
     if (password.value !== confirmPassword.value) {
+
         alert("Passwords do not match.");
+
         return;
+
     }
 
     loading.value = true;
@@ -457,15 +440,11 @@ const register = async () => {
             username: username.value,
             email: email.value,
             phone: phone.value,
-            dob: dob.value,
-            gender: gender.value,
-            qualification: qualification.value,
-            address: address.value,
             password: password.value
 
         });
 
-        alert(response.data.message || "Registration Successful!");
+        alert(response.data.message);
 
         router.push("/login");
 
@@ -473,17 +452,17 @@ const register = async () => {
 
     catch (error) {
 
-        if (error.response && error.response.data.message) {
+        if (error.response) {
 
             alert(error.response.data.message);
 
-        } else {
-
-            alert("Registration failed. Please try again.");
-
         }
 
-        console.error(error);
+        else {
+
+            alert("Registration Failed.");
+
+        }
 
     }
 
@@ -506,98 +485,254 @@ const register = async () => {
     font-family:'Poppins',sans-serif;
 }
 
-a{
-    text-decoration:none;
-}
-
 .register-page{
 
-    width:100%;
-    min-height:100vh;
+    width:100vw;
+    height:100vh;
+
+    overflow:hidden;
+
+    background:#EEF3EC;
 
     display:flex;
     justify-content:center;
     align-items:center;
 
-    background:#F5F7F2;
-
-    padding:18px;
-
 }
-
-/* ===================================
-            MAIN CONTAINER
-=================================== */
 
 .register-container{
 
-    width:1400px;
-    max-width:100%;
+    width:98vw;
+    height:96vh;
 
-    height:95vh;
+    background:white;
 
-    background:#fff;
-
-    border-radius:28px;
+    border-radius:22px;
 
     overflow:hidden;
 
     display:grid;
 
-    grid-template-columns:55% 45%;
+    grid-template-columns:48% 52%;
 
-    box-shadow:0 18px 45px rgba(0,0,0,.12);
+    box-shadow:0 15px 40px rgba(0,0,0,.12);
 
 }
 
-/* ===================================
-            LEFT PANEL
-=================================== */
+/*==========================
+        LEFT PANEL
+==========================*/
 
-.form-panel{
+.left-panel{
 
-    display:flex;
-    justify-content:center;
-    align-items:center;
-
-    padding:20px 42px;
+    position:relative;
 
     overflow:hidden;
+
+}
+
+.bg-image{
+
+    width:100%;
+    height:100%;
+
+    object-fit:cover;
+
+}
+
+.overlay{
+
+    position:absolute;
+
+    inset:0;
+
+    background:rgba(32,55,40,.45);
+
+}
+
+.left-content{
+
+    position:absolute;
+
+    inset:0;
+
+    display:flex;
+
+    flex-direction:column;
+
+    padding:45px;
+
+    color:white;
+
+}
+
+.logo{
+
+    display:flex;
+
+    align-items:center;
+
+    gap:14px;
+
+    color:white;
+
+    text-decoration:none;
+
+    font-size:38px;
+
+    font-weight:700;
+
+}
+
+.logo i{
+
+    color:#F2D66B;
+
+    font-size:34px;
+
+}
+
+.tagline{
+
+    margin-top:18px;
+
+    color:#F2D66B;
+
+    letter-spacing:5px;
+
+    font-size:13px;
+
+}
+
+.left-content h1{
+
+    margin-top:45px;
+
+    font-size:58px;
+
+    line-height:1.12;
+
+    font-weight:700;
+
+}
+
+.description{
+
+    margin-top:24px;
+
+    width:78%;
+
+    line-height:1.8;
+
+    font-size:20px;
+
+}
+
+.features{
+
+    margin-top:auto;
+
+}
+
+.feature{
+
+    display:flex;
+
+    align-items:flex-start;
+
+    gap:18px;
+
+    margin-bottom:22px;
+
+}
+
+.feature i{
+
+    width:54px;
+
+    height:54px;
+
+    border-radius:14px;
+
+    background:rgba(255,255,255,.15);
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    color:#F2D66B;
+
+    font-size:22px;
+
+}
+
+.feature h4{
+
+    font-size:22px;
+
+    margin-bottom:4px;
+
+}
+
+.feature span{
+
+    color:#ECECEC;
+
+    font-size:15px;
+
+}
+
+/*==========================
+        RIGHT PANEL
+==========================*/
+
+.right-panel{
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    padding:35px 45px;
 
 }
 
 .register-box{
 
     width:100%;
+
     max-width:620px;
 
 }
 
 .register-box h2{
 
-    font-size:36px;
-
-    font-weight:700;
-
     color:#264D36;
 
-    margin-bottom:4px;
+    font-size:48px;
+
+    margin-bottom:8px;
 
 }
 
 .subtitle{
 
-    color:#777;
+    color:#666;
 
-    font-size:14px;
+    margin-bottom:24px;
 
-    margin-bottom:16px;
+    font-size:17px;
 
 }
 
-/* ===================================
-                ROW
-=================================== */
+form{
+
+    width:100%;
+
+}
 
 .row{
 
@@ -605,77 +740,69 @@ a{
 
     grid-template-columns:1fr 1fr;
 
-    gap:14px;
+    gap:18px;
+
+    margin-bottom:16px;
 
 }
 
-/* ===================================
-            INPUT GROUP
-=================================== */
-
 .input-group{
 
-    margin-bottom:10px;
+    display:flex;
+
+    flex-direction:column;
+
+}
+
+.full{
+
+    margin-bottom:16px;
 
 }
 
 .input-group label{
 
-    display:block;
-
-    margin-bottom:5px;
-
-    color:#264D36;
-
-    font-size:14px;
+    margin-bottom:8px;
 
     font-weight:600;
 
+    color:#264D36;
+
 }
 
-.custom-input{
+.input-group input{
 
     width:100%;
 
-    height:44px;
+    height:52px;
 
-    border:1px solid #d6d6d6;
+    border:1px solid #D8D8D8;
 
     border-radius:12px;
 
-    padding:0 14px;
+    padding:0 16px;
 
-    font-size:14px;
+    font-size:15px;
 
     outline:none;
 
     transition:.3s;
 
-    background:#fff;
-
 }
 
-.custom-input:focus{
+.input-group input:focus{
 
     border-color:#2E7D32;
 
-    box-shadow:0 0 0 3px rgba(46,125,50,.12);
+    box-shadow:0 0 0 3px rgba(46,125,50,.15);
 
 }
-
-select.custom-input{
-
-    cursor:pointer;
-
-}
-
-/* ===================================
-        PASSWORD FIELD
-=================================== */
 
 .password-box{
 
     position:relative;
+
+    width:100%;
 
 }
 
@@ -683,9 +810,9 @@ select.custom-input{
 
     position:absolute;
 
-    top:50%;
+    right:16px;
 
-    right:14px;
+    top:50%;
 
     transform:translateY(-50%);
 
@@ -695,21 +822,29 @@ select.custom-input{
 
     cursor:pointer;
 
-    color:#666;
+    color:#777;
 
     font-size:18px;
 
 }
 
-/* ===================================
+.eye-btn:hover{
+
+    color:#264D36;
+
+}
+
+/*====================================
             BUTTON
-=================================== */
+====================================*/
 
 .register-btn{
 
     width:100%;
 
-    height:46px;
+    height:54px;
+
+    margin-top:10px;
 
     border:none;
 
@@ -717,7 +852,7 @@ select.custom-input{
 
     background:#264D36;
 
-    color:#fff;
+    color:white;
 
     font-size:16px;
 
@@ -725,35 +860,31 @@ select.custom-input{
 
     cursor:pointer;
 
-    margin-top:8px;
-
     transition:.3s;
 
 }
 
 .register-btn:hover{
 
-    background:#1F402C;
+    background:#1E402D;
 
     transform:translateY(-2px);
 
 }
 
-/* ===================================
+/*====================================
             DIVIDER
-=================================== */
+====================================*/
 
 .divider{
-
-    margin:14px 0;
 
     display:flex;
 
     align-items:center;
 
-    gap:12px;
+    margin:24px 0;
 
-    color:#777;
+    color:#888;
 
     font-size:13px;
 
@@ -768,21 +899,27 @@ select.custom-input{
 
     height:1px;
 
-    background:#ddd;
+    background:#DDD;
 
 }
 
-/* ===================================
-            LOGIN TEXT
-=================================== */
+.divider span{
+
+    padding:0 14px;
+
+}
+
+/*====================================
+            LOGIN
+====================================*/
 
 .login-text{
 
     text-align:center;
 
-    font-size:14px;
-
     color:#666;
+
+    font-size:15px;
 
 }
 
@@ -792,6 +929,8 @@ select.custom-input{
 
     font-weight:600;
 
+    text-decoration:none;
+
 }
 
 .login-text a:hover{
@@ -800,209 +939,53 @@ select.custom-input{
 
 }
 
-/* ===================================
-            RIGHT IMAGE PANEL
-=================================== */
-
-.image-panel{
-
-    position:relative;
-
-    width:100%;
-    height:100%;
-
-}
-
-.background-image{
-
-    width:100%;
-    height:100%;
-
-    object-fit:cover;
-
-}
-
-.overlay{
-
-    position:absolute;
-    inset:0;
-
-    background:linear-gradient(
-        to bottom,
-        rgba(22,50,33,.45),
-        rgba(22,50,33,.75)
-    );
-
-}
-
-.image-content{
-
-    position:absolute;
-    inset:0;
-
-    padding:45px;
-
-    display:flex;
-    flex-direction:column;
-
-    color:#fff;
-
-}
-
-.brand{
-
-    display:flex;
-    align-items:center;
-    gap:10px;
-
-    color:#fff;
-
-    font-size:32px;
-    font-weight:700;
-
-}
-
-.brand i{
-
-    color:#E6C15A;
-
-    font-size:30px;
-
-}
-
-.tagline{
-
-    margin-top:18px;
-
-    font-size:12px;
-
-    letter-spacing:4px;
-
-    color:#F5D989;
-
-}
-
-.image-content h1{
-
-    margin-top:35px;
-
-    font-size:48px;
-
-    line-height:1.2;
-
-    font-weight:700;
-
-}
-
-.image-content p{
-
-    margin-top:18px;
-
-    font-size:16px;
-
-    line-height:1.8;
-
-    color:#ECECEC;
-
-    max-width:450px;
-
-}
-
-/* ===================================
-            FEATURES
-=================================== */
-
-.feature-list{
-
-    margin-top:auto;
-
-}
-
-.feature{
-
-    display:flex;
-
-    align-items:center;
-
-    gap:16px;
-
-    margin-bottom:16px;
-
-}
-
-.feature i{
-
-    width:50px;
-
-    height:50px;
-
-    display:flex;
-
-    justify-content:center;
-
-    align-items:center;
-
-    border-radius:14px;
-
-    background:rgba(255,255,255,.15);
-
-    backdrop-filter:blur(10px);
-
-    color:#F4D67A;
-
-    font-size:20px;
-
-}
-
-.feature span{
-
-    font-size:17px;
-
-    font-weight:500;
-
-}
-
-/* ===================================
+/*====================================
         RESPONSIVE
-=================================== */
+====================================*/
 
-@media (max-width:1200px){
+@media(max-width:1200px){
 
     .register-container{
 
         grid-template-columns:1fr;
 
+        width:96vw;
+
         height:auto;
 
     }
 
-    .image-panel{
+    .left-panel{
 
-        height:360px;
-
-        order:-1;
+        height:320px;
 
     }
 
-    .form-panel{
+    .right-panel{
 
-        padding:30px;
+        padding:35px;
 
     }
 
 }
 
-@media (max-width:768px){
+@media(max-width:768px){
 
     .register-page{
 
-        padding:10px;
+        overflow:auto;
+
+        padding:12px;
 
     }
 
     .register-container{
 
-        border-radius:20px;
+        width:100%;
+
+        height:auto;
+
+        border-radius:18px;
 
     }
 
@@ -1010,51 +993,53 @@ select.custom-input{
 
         grid-template-columns:1fr;
 
-        gap:0;
+        gap:14px;
 
     }
 
-    .form-panel{
+    .left-panel{
 
-        padding:20px;
+        height:260px;
 
     }
 
-    .register-box h2{
+    .left-content{
+
+        padding:28px;
+
+    }
+
+    .logo{
 
         font-size:30px;
 
     }
 
-    .subtitle{
+    .logo i{
 
-        margin-bottom:12px;
-
-    }
-
-    .image-content{
-
-        padding:25px;
+        font-size:28px;
 
     }
 
-    .image-content h1{
+    .left-content h1{
 
-        font-size:34px;
+        font-size:36px;
 
         margin-top:20px;
 
     }
 
-    .image-content p{
+    .description{
 
-        font-size:14px;
+        width:100%;
+
+        font-size:15px;
 
     }
 
     .feature{
 
-        margin-bottom:12px;
+        margin-bottom:14px;
 
     }
 
@@ -1068,53 +1053,67 @@ select.custom-input{
 
     }
 
+    .feature h4{
+
+        font-size:16px;
+
+    }
+
     .feature span{
-
-        font-size:15px;
-
-    }
-
-}
-
-@media (max-width:480px){
-
-    .register-box h2{
-
-        font-size:26px;
-
-    }
-
-    .brand{
-
-        font-size:26px;
-
-    }
-
-    .brand i{
-
-        font-size:24px;
-
-    }
-
-    .image-content h1{
-
-        font-size:28px;
-
-    }
-
-    .custom-input{
-
-        height:42px;
 
         font-size:13px;
 
     }
 
+    .register-box h2{
+
+        font-size:34px;
+
+    }
+
+    .subtitle{
+
+        font-size:14px;
+
+    }
+
+    .input-group input{
+
+        height:48px;
+
+    }
+
+}
+
+@media(max-width:480px){
+
+    .register-box h2{
+
+        font-size:28px;
+
+    }
+
+    .logo{
+
+        font-size:26px;
+
+    }
+
+    .left-content h1{
+
+        font-size:30px;
+
+    }
+
+    .description{
+
+        font-size:14px;
+
+    }
+
     .register-btn{
 
-        height:44px;
-
-        font-size:15px;
+        height:48px;
 
     }
 

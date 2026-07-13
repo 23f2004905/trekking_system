@@ -19,7 +19,7 @@ app = Flask(__name__)
 
 CORS(app)
 
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///todos.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///site.db"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db = SQLAlchemy(app)
@@ -372,7 +372,7 @@ def dashboard():
         "bookings": [booking_to_dict(b) for b in recent],
         "popularTreks": get_popular_treks(),
     }), 200
-
+    
 
 # =========================================================
 # STAFF MANAGEMENT (admin only)
@@ -589,6 +589,123 @@ def reject_trek_status(trek_id):
     trek.pending_status = None
     db.session.commit()
     return jsonify({"message": f"Status change to '{rejected}' rejected", "status": trek.status}), 200
+
+# =========================================================
+# STAFF DASHBOARD
+# =========================================================
+
+@app.route("/staff/dashboard", methods=["GET"])
+@staff_required
+def staff_dashboard():
+    user = get_current_user()
+    query = treaking_table.query.filter_by(coordinator_id=user.id)
+    search = request.args.get("search", "")
+    if search:
+        if search.isdigit():
+            query = query.filter(treaking_table.id == int(search))
+        else:
+            query = query.filter(or_(
+                treaking_table.name.ilike(f"%{search}%"),
+                treaking_table.location.ilike(f"%{search}%"),
+            ))
+    trek_data = []
+    for t in query.all():
+        participants = booking.query.filter_by(treaking_table_id=t.id).filter(
+            booking.status.in_(["Booked", "Completed"])
+        ).count()
+        trek_data.append({**trek_to_dict(t), "participants": participants})
+    return jsonify({"assigned_treks": trek_data, "total_treks": len(trek_data)}), 200
+
+
+@app.route("/staff/treks/<int:trek_id>/participants", methods=["GET"])
+@staff_required
+def staff_participants(trek_id):
+    user = get_current_user()
+    trek = treaking_table.query.get(trek_id)
+    if not trek:
+        return jsonify({"message": "Trek not found"}), 404
+    if trek.coordinator_id != user.id:
+        return jsonify({"message": "You are not assigned to this trek"}), 403
+    bookings = booking.query.filter_by(treaking_table_id=trek_id).all()
+    return jsonify([booking_to_dict(b) for b in bookings]), 200
+
+
+@app.route("/staff/treks/<int:trek_id>/slots", methods=["PUT"])
+@staff_required
+def update_trek_slots(trek_id):
+    user = get_current_user()
+    trek = treaking_table.query.get(trek_id)
+    if not trek:
+        return jsonify({"message": "Trek not found"}), 404
+    if trek.coordinator_id != user.id:
+        return jsonify({"message": "You are not assigned to this trek"}), 403
+    data = request.get_json() or {}
+    if data.get("slots") is None:
+        return jsonify({"message": "Slots required"}), 400
+    slots, error = validate_slots_only(data.get("slots"), trek_id)
+    if error:
+        return jsonify({"message": error}), 400
+    trek.slots = slots
+    db.session.commit()
+    return jsonify({"message": "Slots updated successfully"}), 200
+
+
+@app.route("/staff/treks/<int:trek_id>/status", methods=["PUT"])
+@staff_required
+def update_trek_status(trek_id):
+    user = get_current_user()
+    trek = treaking_table.query.get(trek_id)
+    if not trek:
+        return jsonify({"message": "Trek not found"}), 404
+    if trek.coordinator_id != user.id:
+        return jsonify({"message": "You are not assigned to this trek"}), 403
+    status = (request.get_json() or {}).get("status")
+    if status not in STAFF_STATUS_REQUESTS:
+        return jsonify({"message": "Staff can only request Ongoing or Completed status"}), 400
+    trek.pending_status = status
+    db.session.commit()
+    return jsonify({
+        "message": f"Status change to '{status}' submitted for admin approval",
+        "pending_status": status,
+    }), 200
+
+@app.route("/staff/profile", methods=["GET"])
+@jwt_required()
+def staff_profile():
+
+    current_user_id = get_jwt_identity()
+
+    user = User.query.get(current_user_id)
+
+    if not user:
+        return jsonify({"message": "User not found"}), 404
+
+    if user.role != "staff":
+        return jsonify({"message": "Unauthorized"}), 403
+
+    staff = Staff.query.filter_by(user_id=current_user_id).first()
+
+    if not staff:
+        return jsonify({"message": "Staff profile not found"}), 404
+
+    assigned_treks = treaking_table.query.filter_by(
+        coordinator_id=current_user_id
+    ).count()
+
+    return jsonify({
+
+        "id": staff.id,
+        "name": staff.name,
+        "email": staff.email,
+        "phone": staff.phone,
+        "gender": staff.gender,
+        "experience": staff.experience,
+        "qualification": staff.qualification,
+        "joining_date": staff.joining_date,
+        "address": staff.address,
+        "assigned_treks": assigned_treks
+
+    }), 200
 
 # =========================================================
 # SEED DATA
