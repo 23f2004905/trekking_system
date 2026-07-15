@@ -1,16 +1,14 @@
 import csv
 import os
 from datetime import datetime
-
+from app import celery
 
 def get_app_context():
     from app import app
     return app
 
-
-# =========================================================
 # DAILY REMINDER
-# =========================================================
+@celery.task(name="send_trek_reminders")
 def send_daily_reminders():
     flask_app = get_app_context()
 
@@ -46,7 +44,7 @@ def send_daily_reminders():
 
 # =========================================================
 # MONTHLY REPORT
-# =========================================================
+@celery.task(name="generate_monthly_report")
 def generate_monthly_report():
     flask_app = get_app_context()
 

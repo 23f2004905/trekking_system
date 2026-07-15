@@ -3,7 +3,7 @@
 
     <div class="top-bar">
         <button class="back-btn" @click="$router.push('/admin')">
-            ← Back to Dashboard
+            Back to Dashboard
         </button>
     </div>
 
@@ -18,7 +18,6 @@
 
             <div class="form-grid">
 
-                <!-- Full Name -->
                 <div class="form-group">
                     <label>Full Name</label>
                     <input
@@ -29,18 +28,15 @@
                     >
                 </div>
 
-                <!-- Username -->
                 <div class="form-group">
                     <label>Username</label>
                     <input
                         v-model="staff.username"
                         type="text"
                         placeholder="Choose username"
-                        required
-                    >
+                        required>
                 </div>
 
-                <!-- Email -->
                 <div class="form-group">
                     <label>Email</label>
                     <input
@@ -51,21 +47,17 @@
                     >
                 </div>
 
-                <!-- Phone -->
                 <div class="form-group">
                     <label>Phone Number</label>
                     <input
                         v-model="staff.phone"
                         type="text"
                         placeholder="Phone number"
-                        required
-                    >
+                        required>
                 </div>
 
-                <!-- Gender -->
                 <div class="form-group">
                     <label>Gender</label>
-
                     <select v-model="staff.gender">
 
                         <option value="">Select Gender</option>
@@ -76,40 +68,33 @@
                     </select>
                 </div>
 
-                <!-- Experience -->
                 <div class="form-group">
                     <label>Experience</label>
 
                     <input
                         v-model="staff.experience"
                         type="number"
-                        placeholder="Years of experience"
-                    >
+                        placeholder="Years of experience">
                 </div>
 
-                <!-- Qualification -->
                 <div class="form-group">
                     <label>Qualification</label>
 
                     <input
                         v-model="staff.qualification"
                         type="text"
-                        placeholder="Qualification"
-                    >
+                        placeholder="Qualification">
                 </div>
 
-                <!-- Salary -->
                 <div class="form-group">
                     <label>Salary</label>
 
                     <input
                         v-model="staff.salary"
                         type="number"
-                        placeholder="Salary"
-                    >
+                        placeholder="Salary">
                 </div>
 
-                <!-- Role -->
                 <div class="form-group">
                     <label>Role</label>
 
@@ -123,7 +108,6 @@
                     </select>
                 </div>
 
-                <!-- Joining Date -->
                 <div class="form-group">
                     <label>Joining Date</label>
 
@@ -133,7 +117,6 @@
                     >
                 </div>
 
-                <!-- Password -->
                 <div class="form-group">
                     <label>Password</label>
 
@@ -141,11 +124,9 @@
                         v-model="staff.password"
                         type="password"
                         placeholder="Password"
-                        required
-                    >
+                        required>
                 </div>
 
-                <!-- Confirm Password -->
                 <div class="form-group">
                     <label>Confirm Password</label>
 
@@ -153,8 +134,7 @@
                         v-model="confirmPassword"
                         type="password"
                         placeholder="Confirm Password"
-                        required
-                    >
+                        required>
                 </div>
 
             </div>

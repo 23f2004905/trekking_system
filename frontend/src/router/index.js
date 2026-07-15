@@ -70,9 +70,7 @@ const routes = [
         redirect: "/add_trek"
     },
 
-    // =========================
     // Trekker Routes
-    // =========================
 
     {
         path: "/trekker",
@@ -84,19 +82,19 @@ const routes = [
         component: () => import("../views/MyBookings.vue")
     },
 
-    
+
 
     {
         path: "/profile",
         component: () => import("../views/Profile.vue")
-     },
+    },
 
-  
+
 
     {
         path: "/trek/:id",
-         component: () => import("../views/TrekDetails.vue")
-     }
+        component: () => import("../views/TrekDetails.vue")
+    }
 
 ];
 
@@ -127,9 +125,7 @@ router.beforeEach((to, from, next) => {
         "/profile"
     ];
 
-    // =========================
     // Admin Routes
-    // =========================
 
     if (adminRoutes.includes(to.path) && role !== "admin") {
 
@@ -143,9 +139,8 @@ router.beforeEach((to, from, next) => {
 
     }
 
-    // =========================
+
     // Staff Routes
-    // =========================
 
     if (staffRoutes.includes(to.path) && role !== "staff") {
 
@@ -159,9 +154,8 @@ router.beforeEach((to, from, next) => {
 
     }
 
-    // =========================
     // User Routes
-    // =========================
+
 
     if (
         userRoutes.includes(to.path) ||

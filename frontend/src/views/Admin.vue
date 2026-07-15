@@ -97,7 +97,7 @@
                 <td>#{{ b.id }}</td>
                 <td>{{ b.user }}</td>
                 <td>{{ b.trek }}</td>
-                <td>{{ b.date }}</td>
+                <td>{{ b.booking_date }}</td>
                 <td>
                   <span class="status" :class="b.status.toLowerCase()">{{ b.status }}</span>
                 </td>
@@ -171,7 +171,7 @@
       <div v-if="activeTab === 'treks'">
         <div class="tab-header">
           <div>
-            <h3>Trek Manage</h3>
+            
             <p class="tab-desc">Create, edit, remove treks and assign trek staff.</p>
           </div>
           <button class="add-btn" @click="goToAddTrek">+ Add Trek</button>
@@ -276,7 +276,6 @@
       <div v-if="activeTab === 'staff'">
         <div class="tab-header">
           <div>
-            <h3>Staff Manage</h3>
             <p class="tab-desc">Add, remove and deactivate trek staff members.</p>
           </div>
           <button class="add-btn" @click="goToAddStaff">+ Add Staff</button>
@@ -332,7 +331,6 @@
       <div v-if="activeTab === 'users'">
         <div class="tab-header">
           <div>
-            <h3>User Manage</h3>
             <p class="tab-desc">View all trekkers and blacklist or deactivate users.</p>
           </div>
         </div>
@@ -363,17 +361,28 @@
                 <td>{{ u.email }}</td>
                 <td>{{ u.username }}</td>
                 <td>
-                  <span
-                    :class="u.active ? 'active-tag' : 'inactive-tag'"
-                  >{{ u.active ? 'Active' : 'Blacklisted' }}</span>
-                </td>
-                <td class="actions-cell">
-                  <button
-                    v-if="u.active"
-                    class="sm-btn warn"
-                    @click="deactivateUser(u.id)"
-                  >Blacklist</button>
-                </td>
+                <span
+                  :class="u.active ? 'active-tag' : 'inactive-tag'"
+                >
+                  {{ u.active ? 'Active' : 'Blacklisted' }}
+                </span>
+              </td>
+
+              <td class="actions-cell">
+                <button
+                  class="sm-btn warn"
+                  @click="toggleUserStatus(u)"
+                >
+                  {{ u.active ? "Blacklist" : "Unblacklist" }}
+                </button>
+
+                <button
+                  class="sm-btn danger"
+                  @click="deleteUser(u.id)"
+                >
+                  Delete
+                </button>
+              </td>
               </tr>
             </tbody>
           </table>
@@ -384,7 +393,6 @@
       <div v-if="activeTab === 'bookings'">
         <div class="tab-header">
           <div>
-            <h3>Booking History</h3>
             <p class="tab-desc">View all booking records and trekking history across the system.</p>
           </div>
         </div>
@@ -418,7 +426,7 @@
                 <td>#{{ b.id }}</td>
                 <td>{{ b.user }}</td>
                 <td>{{ b.trek }}</td>
-                <td>{{ b.date }}</td>
+                <td>{{ b.booking_date }}</td>
                 <td>
                   <select v-model="b.status" @change="updateBookingStatus(b)">
                     <option>Booked</option>
@@ -496,7 +504,6 @@ const filteredBookings = computed(() => {
 });
 
 const filterBookings = () => {
-  // filtered via computed
 };
 
 const goToAddTrek = () => {
@@ -512,10 +519,8 @@ const logout = () => {
   router.push("/login");
 };
 
-// ======================================================
-// CSV EXPORTS
-// ======================================================
 
+// CSV EXPORTS
 const downloadCSV = async (url, filename) => {
   try {
     const response = await api.get(url, {
@@ -825,6 +830,40 @@ const rejectStatus = async id => {
     loadTreks();
   } catch (error) {
     alert(error.response?.data?.message || "Reject failed");
+  }
+};
+
+const deleteUser = async (id) => {
+  if (!confirm("Delete this user permanently?")) return;
+
+  try {
+    await api.delete(`/users/${id}`);
+
+    alert("User deleted successfully");
+
+    loadUsers();
+    loadDashboard();
+  } catch (error) {
+    alert("Delete failed");
+    console.error(error);
+  }
+};
+
+const toggleUserStatus = async (u) => {
+  try {
+    if (u.active) {
+      await api.put(`/users/${u.id}/deactivate`);
+    } else {
+      await api.put(`/users/${u.id}/activate`);
+    }
+
+    await loadUsers();
+    await loadDashboard();
+
+    alert("User status updated");
+  } catch (error) {
+    alert("Operation failed");
+    console.error(error);
   }
 };
 

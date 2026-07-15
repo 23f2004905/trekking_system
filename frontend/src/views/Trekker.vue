@@ -184,11 +184,37 @@
                         </button>
 
                         <button
-                            class="book-btn"
-                            @click="bookTrek(trek.id)"
-                        >
-                            Book Now
-                        </button>
+                        v-if="!isBooked(trek.id)"
+                        class="book-btn"
+                        @click="bookTrek(trek.id)"
+                    >
+                        Book Now
+                    </button>
+
+                    <button
+                        v-else-if="getBooking(trek.id).payment_status==='Pending'"
+                        class="book-btn"
+                        @click="payNow(getBooking(trek.id).id)"
+                    >
+                        Pay Now
+                    </button>
+
+                    <button
+                        v-else-if="getBooking(trek.id).payment_status==='Paid'"
+                        class="book-btn"
+                        disabled
+                    >
+                        Paid ✓
+                    </button>
+
+                    <button
+                        v-else-if="getBooking(trek.id).payment_status==='Refunded'"
+                        class="book-btn"
+                        disabled
+                    >
+                        Refunded
+                    </button>
+                                            
 
                     </div>
 
@@ -212,6 +238,7 @@ import api, { logout as clearAuth } from "../api";
 const router = useRouter();
 
 const treks = ref([]);
+const bookings = ref([]);
 const locations = ref([]);
 
 const search = ref("");
@@ -280,7 +307,8 @@ const loadDashboard = async () => {
                 t => t.status === "Completed"
             ).length;
 
-        loadBookingCount();
+        await loadBookingCount();
+        await loadBookings();
 
     }
 
@@ -313,6 +341,38 @@ const loadBookingCount = async () => {
 
 };
 
+const loadBookings = async () => {
+
+    try {
+
+        const res = await api.get("/my_bookings")
+
+        bookings.value = res.data
+
+    }
+
+    catch(err){
+
+        console.log(err)
+
+    }
+
+}
+
+const getBooking = (trekId) => {
+
+    return bookings.value.find(
+        b => b.trek_id === trekId
+    )
+
+}
+
+const isBooked = (trekId) => {
+
+    return !!getBooking(trekId)
+
+}
+
 const viewDetails = (id) => {
 
     router.push(`/trek/${id}`);
@@ -320,17 +380,50 @@ const viewDetails = (id) => {
 };
 
 const bookTrek = async (id) => {
+
     try {
+
         const res = await api.post(`/book/${id}`)
 
         alert(res.data.message)
 
-        loadTreks()
-        loadBookings()
+        await loadDashboard()
 
-    } catch (err) {
-        alert(err.response?.data?.message || "Booking failed")
     }
+
+    catch(err){
+
+        alert(
+            err.response?.data?.message || "Booking failed"
+        )
+
+    }
+
+}
+
+
+const payNow = async (bookingId) => {
+
+    try{
+
+        const res = await api.put(
+            `/booking/${bookingId}/pay`
+        )
+
+        alert(res.data.message)
+
+        await loadDashboard()
+
+    }
+
+    catch(err){
+
+        alert(
+            err.response?.data?.message || "Payment failed"
+        )
+
+    }
+
 }
 
 onMounted(() => {

@@ -1,21 +1,48 @@
 # Python
-venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+*.pyd
 
-# Vue
-node_modules/
-dist/
+# Virtual Environment
+venv/
+env/
 
-# Database
-instance/site.db
+# Flask
+instance/
+*.db
+*.sqlite3
 
-# Environment
-.env
+# Redis
+dump.rdb
+
+# Celery
+celerybeat-schedule*
+*.pid
+
+# Logs
+*.log
 
 # VS Code
 .vscode/
 
-# OS
+# PyCharm
+.idea/
+
+# macOS
 .DS_Store
+
+# Windows
 Thumbs.db
+
+# Node
+frontend/node_modules/
+
+# Vue
+frontend/dist/
+
+# Environment
+.env
+
+# Git
+.git/

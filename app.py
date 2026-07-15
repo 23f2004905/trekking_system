@@ -54,16 +54,17 @@ def clear_cache():
 def make_celery(flask_app):
     celery_app = Celery(
         flask_app.import_name,
-        broker="redis://localhost:6379/1",
-        backend="redis://localhost:6379/1",
+        broker="redis://localhost:6379/0",
+        backend="redis://localhost:6379/0",
     )
+
     celery_app.conf.update(
         timezone="Asia/Kolkata",
         enable_utc=True,
         beat_schedule={
             "daily-trek-reminder": {
                 "task": "send_trek_reminders",
-                "schedule": timedelta(seconds=10)
+                "schedule": 30.0
             },
         },
     )
@@ -76,22 +77,16 @@ def make_celery(flask_app):
     celery_app.Task = ContextTask
     return celery_app
 
-
 celery = make_celery(app)
 
-# =========================================================
-# CELERY TASKS
-# =========================================================
 
 def hash_password(raw):
     return generate_password_hash(raw)
 
 
 def verify_password(user, raw):
-    """Check a password, transparently migrating legacy plaintext values."""
     stored = user.password or ""
     if not stored.startswith(("pbkdf2:", "scrypt:")):
-        # legacy plaintext record: verify then upgrade to a hash
         if stored == raw:
             user.password = generate_password_hash(raw)
             db.session.commit()
@@ -108,7 +103,6 @@ def current_user():
 
 
 def role_required(*roles):
-    """Require a valid JWT and (optionally) one of the given roles."""
     def wrapper(fn):
         @wraps(fn)
         @jwt_required()
@@ -126,31 +120,46 @@ def role_required(*roles):
 
 @celery.task(name="send_trek_reminders")
 def send_trek_reminders():
-    """Send email to users whose booked trek starts tomorrow."""
-    tomorrow = date.today() + timedelta(days=1)
 
-    treks = treaking_table.query.filter(
-       
-        treaking_table.trek_state == "upcoming"
+    open_treks = treaking_table.query.filter(
+        treaking_table.status.in_(["Upcoming", "Open"])
     ).all()
 
     sent = 0
-    for trek in treks:
-        for b in active_bookings(trek):
+
+    for trek in open_treks:
+
+        bookings = booking.query.filter_by(
+            treaking_table_id=trek.id,
+            status="Booked"
+        ).all()
+
+        for b in bookings:
+
             user = b.user
+
             msg = Message(
-                subject=f"Reminder: {trek.name} starts tomorrow!",
+                subject=f"Reminder: {trek.name} starts soon!",
                 recipients=[user.email],
-                body=(
-                    f"Hi {user.full_name or user.username},\n\n"
-                    f"Your trek \"{trek.name}\" at {trek.location} "
-                    f"starts on {trek.start_date}.\n\n"
-                    f"Difficulty: {trek.difficulty}\n"
-                    f"Duration: {trek.duration}\n\n"
-                    f"See you on the trail!\n"
-                ),
+                body=f"""
+Hi {user.name},
+
+This is a reminder for your upcoming trek.
+
+Trek: {trek.name}
+Location: {trek.location}
+Start Date: {trek.start_date}
+Difficulty: {trek.difficulty}
+Duration: {trek.duration}
+
+Have a great trek!
+
+TrailScape Team
+"""
             )
+
             mail.send(msg)
+
             sent += 1
 
     return f"Sent {sent} reminder(s)"
@@ -213,44 +222,17 @@ class booking(db.Model):
     user = db.relationship("User", backref="bookings")
 
 
-
-
-
-# =========================================================
 # HELPERS
-# =========================================================
+TREK_STATUS = ["Upcoming", "Ongoing","Completed"]
 
-TREK_STATUS = [
-
-    "Upcoming",
-
-    "Ongoing",
-
-    "Completed"
-
-]
-
-STAFF_STATUS_REQUESTS = [
-
-    "Ongoing",
-
-    "Completed"
-
-]
+STAFF_STATUS_REQUESTS = ["Ongoing", "Completed"]
 
 def get_current_user():
     user_id = get_jwt_identity()
     return User.query.get(int(user_id)) if user_id else None
 
 def available_slots(trek):
-
-    return max(
-
-        0,
-
-        trek.slots - count_active_bookings(trek.id)
-
-    )
+    return max(0,trek.slots - count_active_bookings(trek.id))
 
 
 def verify_role(user, role):
@@ -299,11 +281,7 @@ def count_active_bookings(trek_id):
     return booking.query.filter(
 
         booking.treaking_table_id == trek_id,
-
-        booking.status != "Cancelled"
-
-    ).count()
-
+        booking.status != "Cancelled").count()
 
 def parse_date(date_str):
     try:
@@ -428,10 +406,7 @@ def get_popular_treks(limit=5):
                 popular[i], popular[j] = popular[j], popular[i]
     return popular[:limit]
 
-# =========================================================
 # AUTH
-# =========================================================
-
 @app.route("/", methods=["GET"])
 def home():
     return jsonify({"message": "Trailscape Trekking Management System API"}), 200
@@ -500,10 +475,7 @@ def profile():
     return jsonify({"message": "Profile updated successfully"}), 200
 
 
-# =========================================================
 # ADMIN DASHBOARD
-# =========================================================
-
 @app.route("/dashboard", methods=["GET"])
 @admin_required
 @cache.cached(timeout=60)
@@ -520,11 +492,7 @@ def dashboard():
         "popularTreks": get_popular_treks(),
     }), 200
     
-
-# =========================================================
-# STAFF MANAGEMENT (admin only)
-# =========================================================
-
+# STAFF MANAGEMENT 
 @app.route("/staff", methods=["GET"])
 @admin_required
 def get_staff():
@@ -590,10 +558,8 @@ def deactivate_staff(staff_id):
     db.session.commit()
     return jsonify({"message": "Staff deactivated successfully"}), 200
 
-# =========================================================
-# EXPORT TREKS
-# =========================================================
 
+# EXPORT TREKS
 @app.route("/export/treks", methods=["GET"])
 @admin_required
 def export_treks():
@@ -646,10 +612,8 @@ def export_treks():
             "Content-Disposition": "attachment; filename=treks.csv"
         }
     )
-# =========================================================
-# EXPORT STAFF
-# =========================================================
 
+# EXPORT STAFF
 @app.route("/export/staff", methods=["GET"])
 @admin_required
 def export_staff():
@@ -683,10 +647,7 @@ def export_staff():
         }
     )
 
-# =========================================================
 # EXPORT USERS
-# =========================================================
-
 @app.route("/export/users", methods=["GET"])
 @admin_required
 def export_users():
@@ -758,10 +719,71 @@ def export_bookings():
             "Content-Disposition": "attachment; filename=bookings.csv"
         }
     )
-# =========================================================
-# USER MANAGEMENT (admin only)
-# =========================================================
 
+@app.route("/bookings", methods=["GET"])
+@admin_required
+def get_all_bookings():
+
+    search = request.args.get("search", "").strip().lower()
+
+    bookings = booking.query.order_by(booking.id.desc()).all()
+
+    result = []
+
+    for b in bookings:
+
+        user_name = b.user.name if b.user else ""
+        trek_name = b.trek.name if b.trek else ""
+
+        if search:
+            if (
+                search not in user_name.lower()
+                and search not in trek_name.lower()
+                and search not in str(b.id)
+            ):
+                continue
+
+        result.append({
+            "id": b.id,
+            "user": user_name,
+            "trek": trek_name,
+            "booking_date": b.booking_date,
+            "status": b.status,
+            "payment_status": b.payment_status
+        })
+
+    return jsonify(result), 200
+
+
+@app.route("/bookings/<int:booking_id>", methods=["PUT"])
+@admin_required
+def update_booking_status(booking_id):
+
+    data = request.get_json()
+
+    booking_obj = booking.query.get(booking_id)
+
+    if not booking_obj:
+        return jsonify({
+            "message": "Booking not found."
+        }), 404
+
+    new_status = data.get("status")
+
+    if new_status not in ["Booked", "Cancelled", "Completed"]:
+        return jsonify({
+            "message": "Invalid status."
+        }), 400
+
+    booking_obj.status = new_status
+
+    db.session.commit()
+    clear_cache()
+
+    return jsonify({
+        "message": "Booking updated successfully."
+    }), 200
+# USER MANAGEMENT 
 @app.route("/users", methods=["GET"])
 @admin_required
 def get_users():
@@ -771,6 +793,30 @@ def get_users():
         "id": u.id, "name": u.name, "email": u.email,
         "username": u.username, "role": u.role, "active": u.active,
     } for u in query.all()]), 200
+    
+@app.route("/users/<int:user_id>", methods=["DELETE"])
+@admin_required
+def delete_user(user_id):
+
+    user = User.query.get(user_id)
+
+    if not user:
+        return jsonify({
+            "message": "User not found."
+        }), 404
+
+    if user.role == "admin":
+        return jsonify({
+            "message": "Admin cannot be deleted."
+        }), 400
+
+    db.session.delete(user)
+    db.session.commit()
+    clear_cache()
+
+    return jsonify({
+        "message": "User deleted successfully."
+    }), 200
 
 
 @app.route("/users/<int:user_id>/deactivate", methods=["PUT"])
@@ -783,11 +829,27 @@ def deactivate_user(user_id):
     db.session.commit()
     return jsonify({"message": "User deactivated successfully"}), 200
 
+@app.route("/users/<int:user_id>/activate", methods=["PUT"])
+@admin_required
+def activate_user(user_id):
 
-# =========================================================
+    user = User.query.get(user_id)
+
+    if not user:
+        return jsonify({
+            "message": "User not found"
+        }), 404
+
+    user.active = True
+
+    db.session.commit()
+    clear_cache()
+
+    return jsonify({
+        "message": "User activated successfully"
+    }), 200
+
 # TREKS
-# =========================================================
-
 @app.route("/add_trek", methods=["POST"])
 @admin_required
 def add_trek():
@@ -871,10 +933,9 @@ def get_treks():
 
     "available_slots": max(0, trek.slots - booked),
 
-    "coordinator": trek.coordinator.name if trek.coordinator else None
+    "coordinator_name": trek.coordinator.name if trek.coordinator else None
 
 })
-
     return jsonify(result)
 
 @app.route("/book/<int:trek_id>", methods=["POST"])
@@ -1083,17 +1144,38 @@ def delete_trek(trek_id):
     clear_cache()
     return jsonify({"message": "Trek and all related bookings deleted successfully"}), 200
 
-
 @app.route("/treks/<int:trek_id>/approve-status", methods=["PUT"])
 @admin_required
 def approve_trek_status(trek_id):
+
     trek = treaking_table.query.get(trek_id)
+
     if not trek or not trek.pending_status:
         return jsonify({"message": "No pending status change to approve"}), 400
+
     trek.status = trek.pending_status
     trek.pending_status = None
+
+    # If trek is cancelled, update all bookings
+    if trek.status == "Cancelled":
+
+        bookings = booking.query.filter_by(
+            treaking_table_id=trek.id
+        ).all()
+
+        for b in bookings:
+
+            b.status = "Cancelled"
+
+            if b.payment_status == "Paid":
+                b.payment_status = "Refunded"
+
     db.session.commit()
-    return jsonify({"message": "Trek status change approved", "status": trek.status}), 200
+
+    return jsonify({
+        "message": "Trek status change approved",
+        "status": trek.status
+    }), 200
 
 
 @app.route("/treks/<int:trek_id>/reject-status", methods=["PUT"])
@@ -1107,10 +1189,7 @@ def reject_trek_status(trek_id):
     db.session.commit()
     return jsonify({"message": f"Status change to '{rejected}' rejected", "status": trek.status}), 200
 
-# =========================================================
 # STAFF DASHBOARD
-# =========================================================
-
 @app.route("/staff/dashboard", methods=["GET"])
 @staff_required
 @cache.cached(timeout=60)
@@ -1226,10 +1305,33 @@ def staff_profile():
 
     }), 200
 
-# =========================================================
-# SEED DATA
-# =========================================================
+@app.route("/booking/<int:booking_id>/pay", methods=["PUT"])
+@jwt_required()
+def pay_booking(booking_id):
 
+    user_id = get_jwt_identity()
+
+    booking_obj = booking.query.filter_by(
+        id=booking_id,
+        user_id=user_id
+    ).first()
+
+    if not booking_obj:
+        return jsonify({"message":"Booking not found"}),404
+
+    if booking_obj.payment_status == "Paid":
+        return jsonify({"message":"Already paid"}),400
+
+    booking_obj.payment_status = "Paid"
+
+    db.session.commit()
+
+    return jsonify({
+        "message":"Payment successful"
+    })
+    
+    
+# SEED DATA
 def seed_default_admin():
     if User.query.filter_by(email="admin@gmail.com").first():
         return
