@@ -1,7 +1,5 @@
 <template>
   <div class="profile-page">
-    <!-- Sidebar -->
-
     <aside class="sidebar">
       <div class="logo">
         <i class="bi bi-signpost-2-fill"></i>

@@ -178,7 +178,6 @@ class User(db.Model):
     qualification = db.Column(db.String(100))
     address = db.Column(db.Text)
 
-
 class Staff(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
@@ -194,7 +193,6 @@ class Staff(db.Model):
     address = db.Column(db.Text)
     active = db.Column(db.Boolean, default=True)
     user = db.relationship("User", backref="staff_profile", uselist=False)
-
 
 class treaking_table(db.Model):
     id = db.Column(db.Integer, primary_key=True)
