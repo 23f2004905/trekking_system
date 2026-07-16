@@ -1,6 +1,5 @@
 <template>
   <div class="landing-page">
-    <!-- ================= NAVBAR ================= -->
     <nav class="navbar">
       <RouterLink to="/" class="logo">
         <i class="bi bi-signpost-2-fill"></i>
@@ -30,7 +29,6 @@
       </div>
     </nav>
 
-    <!-- ================= HERO ================= -->
     <section class="hero">
       <div class="hero-left">
         <span class="hero-tag">EXPLORE • DISCOVER • BELONG</span>
@@ -67,7 +65,6 @@
       </div>
     </section>
 
-    <!-- ================= STATS ================= -->
     <section class="stats">
       <div class="stats-box">
         <div class="stat-item">
@@ -93,7 +90,6 @@
       </div>
     </section>
 
-    <!-- ================= WHY TRAILSCAPE ================= -->
     <section id="about" class="why-section">
       <div class="section-heading">
         <span>WHY TRAILSCAPE</span>
@@ -150,7 +146,6 @@
       </div>
     </section>
 
-    <!-- ================= POPULAR CATEGORIES ================= -->
     <section id="categories" class="categories-section">
       <div class="section-heading">
         <span>POPULAR CATEGORIES</span>
@@ -169,7 +164,7 @@
             </p>
           </div>
         </div>
-        <!-- Moderate -->
+
         <div class="category-card">
           <img :src="moderateImage" alt="Moderate Trek" />
           <div class="category-overlay">
@@ -181,7 +176,7 @@
             </p>
           </div>
         </div>
-        <!-- Hard -->
+
         <div class="category-card">
           <img :src="hardImage" alt="Hard Trek" />
           <div class="category-overlay">
@@ -196,7 +191,6 @@
       </div>
     </section>
 
-    <!-- ================= FEATURED TREKS ================= -->
     <section id="featured" class="featured-section">
       <div class="section-heading">
         <span>FEATURED TREKS</span>
@@ -204,7 +198,6 @@
         <p>Carefully curated trekking experiences for every explorer.</p>
       </div>
       <div class="trek-grid">
-        <!-- Everest -->
         <div class="trek-card">
           <img :src="everestImage" alt="Everest" />
           <div class="trek-content">
@@ -227,7 +220,7 @@
             <RouterLink to="/login" class="view-btn">View Details</RouterLink>
           </div>
         </div>
-        <!-- Annapurna -->
+
         <div class="trek-card">
           <img :src="annapurnaImage" alt="Annapurna" />
           <div class="trek-content">
@@ -250,7 +243,7 @@
             <RouterLink to="/login" class="view-btn">View Details</RouterLink>
           </div>
         </div>
-        <!-- Valley -->
+
         <div class="trek-card">
           <img :src="valleyImage" alt="Valley" />
           <div class="trek-content">
@@ -280,7 +273,6 @@
       </div>
     </section>
 
-    <!-- ================= HOW IT WORKS ================= -->
     <section class="steps-section">
       <div class="section-heading">
         <span>HOW IT WORKS</span>
@@ -318,7 +310,6 @@
       </div>
     </section>
 
-    <!-- ================= TESTIMONIALS ================= -->
     <section class="testimonial-section">
       <div class="section-heading">
         <span>TESTIMONIALS</span>
@@ -342,7 +333,6 @@
           <div class="stars">⭐⭐⭐⭐⭐</div>
         </div>
 
-        <!-- Card 2 -->
         <div class="testimonial-card">
           <div class="testimonial-top">
             <img src="https://i.pravatar.cc/100?img=32" alt="user" />
@@ -358,7 +348,6 @@
           <div class="stars">⭐⭐⭐⭐⭐</div>
         </div>
 
-        <!-- Card 3 -->
         <div class="testimonial-card">
           <div class="testimonial-top">
             <img src="https://i.pravatar.cc/100?img=15" alt="user" />
@@ -396,7 +385,6 @@
     <!-- ================= FOOTER ================= -->
     <footer id="contact" class="footer">
       <div class="footer-container">
-        <!-- Logo -->
         <div class="footer-col">
           <h2>Trailscape</h2>
           <p>
@@ -405,7 +393,6 @@
           </p>
         </div>
 
-        <!-- Links -->
         <div class="footer-col">
           <h3>Quick Links</h3>
           <a href="#">Home</a>
@@ -415,7 +402,6 @@
           <a href="#contact">Contact</a>
         </div>
 
-        <!-- Contact -->
         <div class="footer-col">
           <h3>Contact</h3>
           <p>📧 support@trailscape.com</p>
@@ -423,7 +409,6 @@
           <p>🏢 123 Trekker's Lane, Adventure City, India</p>
         </div>
 
-        <!-- Social -->
         <div class="footer-col">
           <h3>Follow Us</h3>
           <div class="social-icons">
@@ -712,7 +697,7 @@ img {
 }
 
 .stat-item i {
-  font-size: 38px;  
+  font-size: 38px;
   color: #c7a54b;
 }
 
@@ -784,30 +769,25 @@ img {
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.1);
 }
 
-.icon-box{
-  width:90px;
-  height:90px;
-  margin:auto;
-  border-radius:50%;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  background:linear-gradient(
-    135deg,
-    #EAF7ED,
-    #D8F0DF
-  );
+.icon-box {
+  width: 90px;
+  height: 90px;
+  margin: auto;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #eaf7ed, #d8f0df);
 
-  box-shadow:
-    0 10px 25px rgba(46,125,50,.18),
-    inset 0 2px 6px rgba(255,255,255,.8);
-    transition:all .4s ease;
+  box-shadow: 0 10px 25px rgba(46, 125, 50, 0.18),
+    inset 0 2px 6px rgba(255, 255, 255, 0.8);
+  transition: all 0.4s ease;
 }
 
-.icon-box i{
-  font-size:38px;
-  color:#2E7D32;
-  transition:.4s;
+.icon-box i {
+  font-size: 38px;
+  color: #2e7d32;
+  transition: 0.4s;
 }
 
 .feature-card h3 {
@@ -822,43 +802,39 @@ img {
   line-height: 1.8;
 }
 
-.feature-card{
-  position:relative;
-  overflow:hidden;
+.feature-card {
+  position: relative;
+  overflow: hidden;
 }
 
-.feature-card::before{
-  content:"";
-  position:absolute;
-  left:0;
-  top:0;
-  width:100%;
-  height:5px;
-  background:#C7A54B;
-  transform:scaleX(0);
-  transition:.4s;
+.feature-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 5px;
+  background: #c7a54b;
+  transform: scaleX(0);
+  transition: 0.4s;
 }
 
-.feature-card:hover::before{
-  transform:scaleX(1);
+.feature-card:hover::before {
+  transform: scaleX(1);
 }
 
-.feature-card:hover{
-  transform:translateY(-10px);
-  box-shadow:0 20px 40px rgba(0,0,0,.12);
+.feature-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
 }
 
-.feature-card:hover .icon-box{
-  transform:translateY(-6px) scale(1.08);
-  background:linear-gradient(
-    135deg,
-    #2E7D32,
-    #4CAF50
-  );
+.feature-card:hover .icon-box {
+  transform: translateY(-6px) scale(1.08);
+  background: linear-gradient(135deg, #2e7d32, #4caf50);
 }
 
-.feature-card:hover .icon-box i{
-  color:white;
+.feature-card:hover .icon-box i {
+  color: white;
 }
 
 .categories-section {
@@ -1010,7 +986,7 @@ img {
 }
 
 .trek-content h3 {
-  margin-top: 18px; 
+  margin-top: 18px;
   font-size: 26px;
   color: #264d36;
 }

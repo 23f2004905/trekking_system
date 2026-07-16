@@ -1,10 +1,7 @@
 # Python
-
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
 
 # Virtual Environment
 venv/
@@ -14,41 +11,29 @@ ENV/
 
 # Flask
 instance/
-.flaskenv
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
 
 # Environment Variables
 .env
 .env.*
 
-# SQLite Database
-*.db
-*.sqlite
-*.sqlite3
-
 # Logs
 *.log
 logs/
-
-# Celery
-celerybeat-schedule
-celerybeat.pid
-
-# Redis
-dump.rdb
-
-# Python Build Files
-build/
-dist/
-*.egg-info/
-.eggs/
 
 # Pytest
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Jupyter Notebook
-.ipynb_checkpoints/
+# Mypy
+.mypy_cache/
+
+# Ruff
+.ruff_cache/
 
 # VS Code
 .vscode/
@@ -61,15 +46,16 @@ htmlcov/
 
 # Windows
 Thumbs.db
-Desktop.ini
+desktop.ini
 
 
 # Node / Vue
-
 frontend/node_modules/
+node_modules/
+
+# Vue Build
 frontend/dist/
-frontend/.vite/
-frontend/.cache/
+dist/
 
 # npm
 npm-debug.log*
@@ -78,25 +64,46 @@ yarn-error.log*
 pnpm-debug.log*
 
 
+# Redis
+dump.rdb
+redis.log
+
+
+# Celery
+celerybeat-schedule
+
+
 # Uploads
 uploads/
-static/uploads/
 media/
+static/uploads/
 
 
-# Generated Reports
-*.pdf
+# Reports / Generated Files
+
 *.csv
 *.xlsx
+*.pdf
+
 
 # Secrets
 config.py
-credentials.json
-serviceAccountKey.json
-firebase-adminsdk*.json
+secrets.py
 
 
-# Misc
+# Git
+.git/
+.gitignore.bak
+
+
+# Build
+build/
+coverage/
+.cache/
+
+
+# Temporary Files
 *.tmp
-*.bak
+*.temp
 *.swp
+*.bak

@@ -369,9 +369,14 @@ def trek_to_dict(trek, user_id=None):
 
 def booking_to_dict(b):
     return {
-        "id": b.id, "user": b.user.name if b.user else "", "user_id": b.user_id,
-        "trek": b.trek.name if b.trek else "", "trek_id": b.treaking_table_id,
-        "date": b.booking_date, "status": b.status, "payment_status": b.payment_status,
+        "id": b.id,
+        "user": b.user.name if b.user else "",
+        "user_id": b.user_id,
+        "trek": b.trek.name if b.trek else "",
+        "trek_id": b.treaking_table_id,
+        "booking_date": str(b.booking_date) if b.booking_date else "",
+        "status": b.status,
+        "payment_status": b.payment_status,
     }
 
 
@@ -530,6 +535,30 @@ def add_staff():
     db.session.commit()
     return jsonify({"message": "Staff added successfully"}), 201
 
+@app.route("/staff/<int:staff_id>", methods=["PUT"])
+@admin_required
+def update_staff(staff_id):
+
+    staff = Staff.query.get(staff_id)
+
+    if not staff:
+        return jsonify({"message": "Staff not found"}), 404
+
+    data = request.get_json() or {}
+
+    staff.name = data.get("name", staff.name)
+    staff.phone = data.get("phone", staff.phone)
+    staff.gender = data.get("gender", staff.gender)
+    staff.experience = data.get("experience", staff.experience)
+    staff.qualification = data.get("qualification", staff.qualification)
+    staff.salary = data.get("salary", staff.salary)
+    staff.address = data.get("address", staff.address)
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Staff updated successfully"
+    }), 200
 
 @app.route("/staff/<int:staff_id>", methods=["DELETE"])
 @admin_required
@@ -622,22 +651,42 @@ def export_staff():
     writer = csv.writer(output)
 
     writer.writerow([
-    "Name",
-    "Email",
-    "Phone",
-    "Assigned Treks"
-])
+        "ID",
+        "Name",
+        "Email",
+        "Phone",
+        "Gender",
+        "Qualification",
+        "Experience (Years)",
+        "Salary",
+        "Joining Date",
+        "Assigned Treks",
+        "Status"
+    ])
 
-    staff = Staff.query.all()
+    staff_members = Staff.query.all()
 
-    for s in staff:
+    for s in staff_members:
+
+        assigned_treks = treaking_table.query.filter_by(
+            coordinator_id=s.id
+        ).count()
 
         writer.writerow([
-        s.name,
-        s.email,
-        s.phone,
-        len(s.assigned_treks)
-    ])
+            s.id,
+            s.name,
+            s.email,
+            s.phone,
+            s.gender,
+            s.qualification,
+            s.experience,
+            s.salary,
+            s.joining_date,
+            assigned_treks,
+            "Active" if s.active else "Inactive"
+        ])
+
+    output.seek(0)
 
     return Response(
         output.getvalue(),
@@ -879,7 +928,7 @@ def add_trek():
 
 @app.route("/treks", methods=["GET"])
 @jwt_required()
-@cache.cached(timeout=60, query_string=True)
+
 def get_treks():
 
     search = request.args.get("search", "").strip()
@@ -924,15 +973,13 @@ def get_treks():
     "duration": trek.duration,
     "difficulty": trek.difficulty,
     "status": trek.status,
+    "pending_status": trek.pending_status,      # <-- ADD THIS
     "start_date": trek.start_date,
     "end_date": trek.end_date,
-
     "slots": trek.slots,
-
     "participants": booked,
-
     "available_slots": max(0, trek.slots - booked),
-
+    "coordinator_id": trek.coordinator_id,      # optional but useful
     "coordinator_name": trek.coordinator.name if trek.coordinator else None
 
 })
@@ -1212,6 +1259,7 @@ def staff_dashboard():
         ).count()
         trek_data.append({**trek_to_dict(t), "participants": participants})
     return jsonify({"assigned_treks": trek_data, "total_treks": len(trek_data)}), 200
+
 
 
 @app.route("/staff/treks/<int:trek_id>/participants", methods=["GET"])

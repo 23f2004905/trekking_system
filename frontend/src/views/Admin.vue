@@ -171,7 +171,6 @@
       <div v-if="activeTab === 'treks'">
         <div class="tab-header">
           <div>
-            
             <p class="tab-desc">Create, edit, remove treks and assign trek staff.</p>
           </div>
           <button class="add-btn" @click="goToAddTrek">+ Add Trek</button>
@@ -314,16 +313,48 @@
                   >{{ s.active ? 'Active' : 'Deactivated' }}</span>
                 </td>
                 <td class="actions-cell">
+                  <button class="sm-btn" @click="startEditStaff(s)">Edit</button>
+
                   <button
                     v-if="s.active"
                     class="sm-btn warn"
                     @click="deactivateStaff(s.id)"
                   >Deactivate</button>
+
                   <button class="sm-btn danger" @click="removeStaff(s.id)">Remove</button>
                 </td>
               </tr>
             </tbody>
           </table>
+        </section>
+        <section class="panel" v-if="editingStaff">
+          <h3>Edit Staff</h3>
+
+          <div class="edit-form">
+            <input v-model="editingStaff.name" placeholder="Name" />
+
+            <input v-model="editingStaff.phone" placeholder="Phone" />
+
+            <select v-model="editingStaff.gender" placeholder = "Select Gender">
+              <option>Male</option>
+              <option>Female</option>
+              <option>Other</option>
+            </select>
+
+            <input type="number" v-model="editingStaff.experience" placeholder="Experience" />
+
+            <input v-model="editingStaff.qualification" placeholder="Qualification" />
+
+            <input type="number" v-model="editingStaff.salary" placeholder="Salary" />
+
+            <input v-model="editingStaff.address" placeholder="Address" />
+
+            <div class="edit-btns">
+              <button class="save-btn" @click="saveStaff">Save</button>
+
+              <button class="cancel-btn" @click="editingStaff=null">Cancel</button>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -361,28 +392,19 @@
                 <td>{{ u.email }}</td>
                 <td>{{ u.username }}</td>
                 <td>
-                <span
-                  :class="u.active ? 'active-tag' : 'inactive-tag'"
-                >
-                  {{ u.active ? 'Active' : 'Blacklisted' }}
-                </span>
-              </td>
+                  <span
+                    :class="u.active ? 'active-tag' : 'inactive-tag'"
+                  >{{ u.active ? 'Active' : 'Blacklisted' }}</span>
+                </td>
 
-              <td class="actions-cell">
-                <button
-                  class="sm-btn warn"
-                  @click="toggleUserStatus(u)"
-                >
-                  {{ u.active ? "Blacklist" : "Unblacklist" }}
-                </button>
+                <td class="actions-cell">
+                  <button
+                    class="sm-btn warn"
+                    @click="toggleUserStatus(u)"
+                  >{{ u.active ? "Blacklist" : "Unblacklist" }}</button>
 
-                <button
-                  class="sm-btn danger"
-                  @click="deleteUser(u.id)"
-                >
-                  Delete
-                </button>
-              </td>
+                  <button class="sm-btn danger" @click="deleteUser(u.id)">Delete</button>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -477,6 +499,7 @@ const userSearch = ref("");
 const bookingSearch = ref("");
 
 const editingTrek = ref(null);
+const editingStaff = ref(null);
 
 const pageTitle = computed(() => {
   if (activeTab.value === "treks") return "Trek Manage";
@@ -503,8 +526,7 @@ const filteredBookings = computed(() => {
   });
 });
 
-const filterBookings = () => {
-};
+const filterBookings = () => {};
 
 const goToAddTrek = () => {
   router.push("/add_trek");
@@ -518,7 +540,6 @@ const logout = () => {
   clearAuth();
   router.push("/login");
 };
-
 
 // CSV EXPORTS
 const downloadCSV = async (url, filename) => {
@@ -675,6 +696,30 @@ const startEditTrek = trek => {
   };
 };
 
+const startEditStaff = (staff) => {
+
+    editingStaff.value = {
+
+        id: staff.id,
+
+        name: staff.name,
+
+        phone: staff.phone,
+
+        gender: staff.gender,
+
+        qualification: staff.qualification,
+
+        experience: staff.experience,
+
+        salary: staff.salary,
+
+        address: staff.address
+
+    };
+
+};
+
 const saveTrek = async () => {
   try {
     await api.put(`/treks/${editingTrek.value.id}`, {
@@ -707,6 +752,26 @@ const saveTrek = async () => {
   } catch (error) {
     alert(error.response?.data?.message || "Update failed");
   }
+};
+
+const saveStaff = async () => {
+
+    try {
+
+        await api.put(`/staff/${editingStaff.value.id}`, editingStaff.value);
+
+        alert("Staff updated successfully");
+
+        editingStaff.value = null;
+
+        loadStaff();
+
+    } catch (error) {
+
+        alert(error.response?.data?.message || "Update failed");
+
+    }
+
 };
 
 const deleteTrek = async id => {
@@ -833,7 +898,7 @@ const rejectStatus = async id => {
   }
 };
 
-const deleteUser = async (id) => {
+const deleteUser = async id => {
   if (!confirm("Delete this user permanently?")) return;
 
   try {
@@ -849,7 +914,7 @@ const deleteUser = async (id) => {
   }
 };
 
-const toggleUserStatus = async (u) => {
+const toggleUserStatus = async u => {
   try {
     if (u.active) {
       await api.put(`/users/${u.id}/deactivate`);
